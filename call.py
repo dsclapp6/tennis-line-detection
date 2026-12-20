@@ -4,7 +4,7 @@
 
 The folder holds one clip per phone (A.mp4, B.mov, ...), one lens-board clip per phone (A_lens.mp4, ...) and
 session.json with the measured marker positions. Writes report.json, replay.mp4 and replay.png into it.
-See README.md for how to film.
+See docs/filming.md for how to film.
 """
 import argparse
 import json

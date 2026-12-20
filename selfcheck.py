@@ -9,7 +9,7 @@ import numpy as np
 import cv2
 import call
 import synth
-from model import centre, project, triangulate, undistort
+from model import ball_at, centre, project, triangulate, undistort
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLIP = f"{HERE}/clips/demo"
@@ -97,6 +97,24 @@ def main():
     except SystemExit:
         refused = True
     check("refuses to call with no flash and no clap", not refused, 1, "")
+
+    # the replay's ready-made models must sit where the measurements put them
+    import replay
+    sc = replay.Scene(r, .05, replay.measured_path(obs, r))
+    t = r["b"][2] - .06
+    _, pr = sc.draw(sc.mark + [.3, -2.5, 1.0], sc.mark + [0, 0, .7], replay.W / 2, t)
+
+    def corners(layer, level):
+        img = np.zeros((replay.H, replay.W, 3), np.uint8)
+        sc.paste(img, sc.layers[layer])
+        v, u = np.nonzero(img.max(2) > level)
+        return u, v
+    u, v = corners(1, 60)
+    middle = np.array([u.min() + u.max() + 1, v.min() + v.max() + 1]) / 2
+    check("replay: ball model against the fitted path", np.linalg.norm(middle - pr(ball_at(r["b"], t))[0]), 1.5, "px")
+    u, v = corners(0, 120)
+    top = pr([*sc.mid, .914])[0]                        # regulation height at the middle of the net
+    check("replay: net model against its real height", abs(v[np.abs(u + .5 - top[0]) < 3].min() - top[1]), 2, "px")
 
     print("\nall good" if not bad else f"\n{len(bad)} FAILED: {', '.join(bad)}")
     raise SystemExit(bool(bad))

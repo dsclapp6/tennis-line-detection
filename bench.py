@@ -1,7 +1,7 @@
 """Measure accuracy over many rendered bounces. Slow (renders 3 clips per bounce); resumes where it stopped.
 
     .venv/bin/python bench.py run --scenes 60     # render, run the pixel stage, keep only the sightings
-    .venv/bin/python bench.py report              # solve them all and print the README tables
+    .venv/bin/python bench.py report              # solve them all and print the tables in README.md and docs/measurements.md
     .venv/bin/python bench.py pieces              # our ball finder and triangulation against OpenCV's, on clips/demo
 """
 import argparse
