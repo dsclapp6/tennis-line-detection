@@ -35,9 +35,10 @@ def main():
         fig.text(0.5, 0.025, caption, ha="center", fontsize=9)
         pdf.savefig(fig); plt.close(fig)
 
-    with PdfPages(f"{out}/lens_board.pdf") as pdf:
+    same = dict.fromkeys(("Creator", "Producer", "CreationDate"))   # no date or version inside, so a rerun writes the same file
+    with PdfPages(f"{out}/lens_board.pdf", metadata=same) as pdf:
         sheet(pdf, BOARD.generateImage((1800, 2400)), BOARD_W, BOARD_H, "Lens board. Glue to something flat and stiff.")
-    with PdfPages(f"{out}/ground_markers.pdf") as pdf:
+    with PdfPages(f"{out}/ground_markers.pdf", metadata=same) as pdf:
         for i in range(8):
             sheet(pdf, cv2.aruco.generateImageMarker(GROUND, i, 600), MARKER, MARKER,
                   f"Ground marker {i}. Keep the white border. Measure to the centre (where the ticks cross).", True)

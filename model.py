@@ -92,3 +92,9 @@ def margin(b):
     """Metres by which the mark reaches past the line's outer edge. Positive = touches the line or court = IN."""
     _, y, a = footprint(b)
     return np.max(y + a)
+
+
+def reach(b):
+    """Mark radius where it comes closest to being in: what a wrong mark size would move the answer by."""
+    _, y, a = footprint(b)
+    return a[np.argmax(y + a)]

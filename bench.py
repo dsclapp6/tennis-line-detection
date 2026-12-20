@@ -1,6 +1,7 @@
 """Measure accuracy over many rendered bounces. Slow (renders 3 clips per bounce); resumes where it stopped.
 
     .venv/bin/python bench.py run --scenes 60     # render, run the pixel stage, keep only the sightings
+    .venv/bin/python bench.py run --fast          # the same at 100 to 200 km/h; "report --fast" prints it
     .venv/bin/python bench.py report              # solve them all and print the tables in README.md and docs/measurements.md
     .venv/bin/python bench.py pieces              # our ball finder and triangulation against OpenCV's, on clips/demo
 """
@@ -15,21 +16,22 @@ import cv2
 import call
 import synth
 import vision
-from model import margin, project, triangulate, undistort
+from model import margin, project, reach, triangulate, undistort
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STORE = f"{HERE}/bench"
+FAST = (28, 55)                            # m/s along the ground: 100 to 200 km/h
 DIST = [2, 5, 10, 15, 20, 30, 50, 100]     # mm from the line, used on both sides
 PER_RIG = 10                               # bounces filmed before the phones are moved
 
 
-def run(scenes):
-    os.makedirs(STORE, exist_ok=True)
+def run(scenes, store=STORE, speeds=None):
+    os.makedirs(store, exist_ok=True)
     for rig_no in range((scenes + PER_RIG - 1) // PER_RIG):
-        todo = [i for i in range(rig_no * PER_RIG, min(scenes, (rig_no + 1) * PER_RIG)) if not os.path.exists(f"{STORE}/{i:03d}.pkl")]
+        todo = [i for i in range(rig_no * PER_RIG, min(scenes, (rig_no + 1) * PER_RIG)) if not os.path.exists(f"{store}/{i:03d}.pkl")]
         if not todo:
             continue
-        rig = synth.make_rig(np.random.default_rng(5000 + rig_no))
+        rig = synth.make_rig(np.random.default_rng((6000 if speeds else 5000) + rig_no))
         with tempfile.TemporaryDirectory() as tmp:
             for n, i in enumerate(todo):
                 rng = np.random.default_rng(9000 + i)
@@ -37,20 +39,20 @@ def run(scenes):
                 if n:
                     for c in "ABC":
                         os.path.exists(f"{tmp}/{c}.mp4") and os.remove(f"{tmp}/{c}.mp4")
-                synth.make(tmp, d, 1000 + i, rig=rig, lens=n == 0)
+                synth.make(tmp, d, 1000 + i, rig=rig, lens=n == 0, speed=speeds and rng.uniform(*speeds))
                 truth = json.load(open(f"{tmp}/truth.json"))
                 try:
                     s, obs = call.observe(tmp)
                 except SystemExit as e:
                     s, obs = str(e), None
-                with open(f"{STORE}/tmp", "wb") as f:
+                with open(f"{store}/tmp", "wb") as f:
                     pickle.dump((truth, s, obs), f)
-                os.replace(f"{STORE}/tmp", f"{STORE}/{i:03d}.pkl")
+                os.replace(f"{store}/tmp", f"{store}/{i:03d}.pkl")
                 print(i, "ok" if obs else s, flush=True)
 
 
-def report():
-    data = [pickle.load(open(p, "rb")) for p in sorted(glob.glob(f"{STORE}/*.pkl"))]
+def report(store=STORE):
+    data = [pickle.load(open(p, "rb")) for p in sorted(glob.glob(f"{store}/*.pkl"))]
 
     def solve_all(cams=3, **kw):
         rows = []
@@ -61,7 +63,7 @@ def report():
                 try:
                     r = call.solve(s, q[:cams], kw.get("refine", True))
                     b = np.array([c["bounce_local"] for c in truth["cams"]])[:cams]
-                    row.update(call=r["call"], err=r["margin_mm"] - truth["margin_mm"], sd=r["sd_mm"],
+                    row.update(call=r["call"], err=r["margin_mm"] - truth["margin_mm"], sd=r["sd_mm"], reach=reach(r["b"]) * 1e3,
                                z=(r["margin_mm"] - truth["margin_mm"]) / r["sd_mm"],
                                simple=margin(r["start"]) * 1e3 - truth["margin_mm"], x=np.mean(r["mark_x_mm"]) - np.mean(truth["mark_x_mm"]),
                                sync=np.abs(r["offsets"] - (b[0] - b)).max() * 1e3)
@@ -95,6 +97,13 @@ def report():
         right = sum(r["call"] == ("IN" if r["d"] > 0 else "OUT") for r in q)
         close = sum(r["call"].startswith("TOO") for r in q)
         print(f"| {lo}-{hi} mm | {len(q)} | {right} | {len(q) - right - close - sum(r['call'] == 'FAILED' for r in q)} | {close} |")
+    print("\n| if the real mark is | median error mm | 95th pct | truth inside 95% range | wrong calls |\n|---|---|---|---|---|")
+    ok = [r for r in main_rows if "sd" in r]
+    for size in (1, .9, .8, 1.1, 1.2):           # a smaller mark reaches less far over the line than the formula says
+        d = np.array([r["d"] + (size - 1) * r["reach"] for r in ok]); got = np.array([r["d"] + r["err"] for r in ok]); e = np.abs(got - d)
+        wrong = sum(r["call"] in ("IN", "OUT") and (r["call"] == "IN") != (t > 0) for r, t in zip(ok, d))
+        print(f"| {size:.0%} of the formula | {np.median(e):.1f} | {np.percentile(e, 95):.1f} | {np.mean(e < 1.96 * np.array([r['sd'] for r in ok])):.0%} | {wrong} |")
+    print(f"\nspeeds {min(t['speed'] for t, _, _ in data) * 3.6:.0f} to {max(t['speed'] for t, _, _ in data) * 3.6:.0f} km/h")
     for r in main_rows:
         if "why" in r:
             print("no result:", r["why"])
@@ -159,5 +168,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=["run", "report", "pieces"])
     ap.add_argument("--scenes", type=int, default=60)
+    ap.add_argument("--fast", action="store_true", help="bounces at 100 to 200 km/h instead of 21 to 58")
     a = ap.parse_args()
-    {"run": lambda: run(a.scenes), "report": report, "pieces": pieces}[a.what]()
+    store, speeds = (f"{STORE}/fast", FAST) if a.fast else (STORE, None)
+    {"run": lambda: run(a.scenes, store, speeds), "report": lambda: report(store), "pieces": pieces}[a.what]()

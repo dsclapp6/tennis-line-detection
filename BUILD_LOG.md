@@ -70,10 +70,35 @@ Easy to fix, and a good reminder that the test equipment needs testing too.
 
 ### The first replay looked home-made
 
-The first 3D replay drew a flat court and a plain sphere. It was accurate but dull. The net, ball and stadium are now
+The first 3D replay drew a flat court and a plain sphere. It was accurate but dull. The net and ball are now
 ready-made models under open licences ([credits](assets/CREDITS.md)). The court lines, the ball's path and the mark are
 still calculated, so nothing decorative can move the call. The net model was the wrong height, so it was reshaped
 to the rulebook's 1.07 m at the posts and 0.914 m in the middle.
+
+### A fast serve was invisible
+
+Later tests tried something the first 60 bounces had not: serves at 170 to 195 km/h. The program gave no answer for any
+of the four. A line in the tracker refused to follow a ball that moved more than 90 pixels between two frames. That limit
+was meant to keep it from jumping to other yellow things, and a serve simply moves further than that.
+
+Raising the number would have rescued three of the four, but the last one then locked onto stray yellowish blobs. So the
+limit went away. The tracker now looks at whole paths and picks the one that moves most like a ball: nearly straight,
+evenly spaced, with at most a sharp turn or two. The size of the jump no longer matters. All four serves were then
+called correctly.
+
+### The margin trusted a formula too much
+
+How wide a mark the ball leaves comes from a formula, not a measurement. The margin of error ignored that. When the
+tests used a mark 20% smaller than the formula says, the stated range held the truth only a third of the time. The
+margin now allows for the formula being wrong, which makes it wider for hard, slanting hits that leave a long mark.
+Repeated over 60 bounces, the range held the truth 93% of the time. The cost is honesty about very close balls: under
+7 mm from the edge, the program now almost always says "too close to call".
+
+### The stadium had a football goal in it
+
+The first replay used a ready-made stadium photo as its background. Look closely and it was a football ground. The
+replay now stands on a fenced public court, and it opens by showing the idea: three cameras, three lines of sight,
+meeting at the ball.
 
 ## What it taught
 
@@ -81,8 +106,8 @@ to the rulebook's 1.07 m at the posts and 0.914 m in the middle.
   one's mistakes. Fitting them together halved the typical error, from 2.2 to 1.1 mm, and cut the worst from 13.4 to 3.7.
 - **A third camera helps less than expected.** The typical error is 1.3 mm with two and 1.1 with three. Its real value is
   trust: the worst case fell from 5.6 mm to 3.7.
-- **An honest "don't know" is worth a lot.** In 60 bounces there were no wrong calls, and 8 "too close to call". All 8
-  were within 7 mm of the edge.
+- **An honest "don't know" is worth a lot.** In 100 bounces, serves included, there were no wrong calls and 24 "too close
+  to call". All 24 were within 7 mm of the edge.
 - **A simulator is only as good as its flaws.** Blur, noise, flicker and clocks that disagree had to be put in on purpose.
 
 ## What's next

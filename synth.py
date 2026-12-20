@@ -27,7 +27,7 @@ CLAP = np.array([0.5, 0.3, 1.2])
 
 def simulate(rng, margin, speed=None):
     """Integrate a bounce with drag, spin lift and a spring-like contact. Returns t, positions, truth."""
-    vz = -rng.uniform(3, 7)
+    vz = -rng.uniform(*((3, 7) if (speed or 0) < 25 else (6, 10)))    # a serve comes down harder
     ang, sp = rng.uniform(0, 2 * np.pi), speed or rng.uniform(4, 15)
     v0 = np.array([sp * np.cos(ang), sp * np.sin(ang), vz])
     r, Tc = BALL_R + rng.uniform(-.0005, .0005), rng.uniform(.004, .006)
@@ -256,9 +256,10 @@ def make(folder, margin_mm, seed, n_cams=3, speed=None, rig=None, lens=True, fla
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
-    ap.add_argument("--margin-mm", type=float, default=12, help="mark past the line's outer edge; negative = out")
+    ap.add_argument("--margin-mm", type=float, default=20, help="mark past the line's outer edge; negative = out")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--cams", type=int, default=3)
+    ap.add_argument("--speed-kmh", type=float, default=170, help="speed along the ground; 170 is a good serve")
     ap.add_argument("--no-flash", action="store_true", help="clap only")
     a = ap.parse_args()
-    make(a.folder, a.margin_mm, a.seed, a.cams, flash=not a.no_flash)
+    make(a.folder, a.margin_mm, a.seed, a.cams, a.speed_kmh / 3.6, flash=not a.no_flash)

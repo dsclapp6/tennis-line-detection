@@ -29,7 +29,7 @@ def main():
         print(f"{'ok  ' if ok else 'FAIL'} {name:<52} {value:8.3f} {unit:<3} (limit {limit:g})")
 
     if not os.path.exists(f"{CLIP}/truth.json"):
-        synth.make(CLIP, 12, 1)
+        synth.make(CLIP, 20, 1, speed=170 / 3.6)
     truth = json.load(open(f"{CLIP}/truth.json"))
     s, obs = call.observe(CLIP)
     r = call.solve(s, obs)
@@ -64,13 +64,13 @@ def main():
         e = project(t["K9"], t["rvec"], t["tvec"], P) - o["uv"][m]
         check(f"ball centre in view {o['name']}, median error", np.median(np.linalg.norm(e, axis=1)), .3, "px")
 
+    times = [o["t"] + d + ro * o["uv"][:, 1] / synth.H - r["b"][2] for o, d, ro in zip(obs, r["offsets"], r["readout"])]
     T = np.arange(-.08, -.005, .005)
+    T = T[T >= max(tt[0] for tt in times)]                     # a fast ball comes into some views late
+    check("triangulation: moments seen by every camera (4 needed)", 4 - len(T), 1, "")
     errs = []
     for tau in T:
-        uv = []
-        for o, d, ro in zip(obs, r["offsets"], r["readout"]):
-            tt = o["t"] + d + ro * o["uv"][:, 1] / synth.H - r["b"][2]
-            uv.append([np.interp(tau, tt, o["uv"][:, i]) for i in (0, 1)])
+        uv = [[np.interp(tau, tt, o["uv"][:, i]) for i in (0, 1)] for o, tt in zip(obs, times)]
         errs.append(triangulate(r["cams"], uv) - [np.interp(tau, path[:, 0], path[:, i]) for i in (1, 2, 3)])
     check("triangulation: ball position, median error", np.median(np.linalg.norm(errs, axis=1)) * 1e3, 5, "mm")
 

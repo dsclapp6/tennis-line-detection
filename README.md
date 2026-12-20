@@ -2,9 +2,9 @@
 
 Finds where a tennis ball bounced from two or three videos and calls it in, out or too close to call.
 
-[![Simulated footage: three camera views, then a 3D replay of the ball landing on the line, and the call IN by 13 mm](demo/demo.webp)](demo/demo.mp4)
+[![Simulated footage: three cameras sight a 173 km/h ball, a 3D replay shows it landing on the line, and the call is IN by 19 mm](demo/demo.webp)](demo/demo.mp4)
 
-The three small pictures are the camera views. The 3D replay follows the ball's measured path, then looks straight down
+Each camera gives one line of sight, and the ball is where they meet. The 3D replay follows the ball's measured path, then looks straight down
 at the mark it left. The yellow band is the margin of error. If the band crosses the line's outer edge, the call is
 "too close to call". Click the picture for the full video.
 
@@ -52,27 +52,38 @@ To film your own bounce, follow the [filming guide](docs/filming.md).
 
 ## Accuracy and limits
 
-On 60 simulated bounces at 21 to 58 km/h, the typical (median) error was **1.1 mm**. It was under 3.2 mm for 95% of
-bounces and 3.7 mm at worst. The 95% range held the true answer 95% of the time.
+On 100 simulated bounces, from slow shots to fast serves, there were no wrong calls. Speeds are at the bounce.
+
+| | 60 slower bounces, 21 to 58 km/h | 40 serve-speed bounces, 105 to 199 km/h |
+|---|---|---|
+| typical (median) error | 1.1 mm | 1.3 mm |
+| 95% of errors under | 3.2 mm | 5.3 mm |
+| worst error | 3.7 mm | 6.1 mm |
+| true answer inside the stated range | 60 of 60 | 40 of 40 |
 
 | true distance from the line | bounces | right | wrong | too close to call |
 |---|---|---|---|---|
-| under 7 mm | 16 | 8 | 0 | 8 |
-| 7 to 13 mm | 8 | 8 | 0 | 0 |
-| 13 to 25 mm | 15 | 15 | 0 | 0 |
-| 25 to 40 mm | 7 | 7 | 0 | 0 |
-| over 40 mm | 14 | 14 | 0 | 0 |
+| under 7 mm | 26 | 2 | 0 | 24 |
+| 7 to 13 mm | 13 | 13 | 0 | 0 |
+| 13 to 25 mm | 25 | 25 | 0 | 0 |
+| 25 to 40 mm | 12 | 12 | 0 | 0 |
+| over 40 mm | 24 | 24 | 0 | 0 |
 | **real court** | 0 | not tested | not tested | not tested |
 
-- No wrong calls in 60 does not mean never. The true rate could still be a few percent.
-- A few noise settings were adjusted after looking at early simulated bounces like these, and there is a small lean of
+- **Speed limit:** nothing above 199 km/h at the bounce was tested, and nothing between 58 and 105.
+- No wrong calls in 100 does not mean never. The true rate could still be a few percent.
+- A few noise settings were adjusted after looking at early simulated bounces like these, and the slower ones lean
   0.5 mm towards "in".
 - The simulator leaves out stabilization, focus shifts, tripod shake, a fuzzy ball and wind.
-- How far the ball squashes is calculated from its speed with a simple spring model, not measured.
+- How far the ball squashes is calculated from its speed with a simple spring model, not measured. The margin allows for
+  that formula being 15% off. If the real mark is 20% smaller or larger, the typical error grows to 3 to 4.4 mm and the
+  range still held the truth at least 92% of the time.
+- The range depends on the shot. A hard ball crossing the line at an angle leaves a long mark: one simulated serve that
+  truly landed 12 mm in came out as 10 mm, plus or minus 10, and was too close to call.
 - It looks for a yellow ball, and calls the first bounce that every camera sees. The cameras must not move.
 - The replay always shows the line as a baseline, with the net 11.885 m away. Only the bounce and its distance to the line are measured.
 
-[More measurements](docs/measurements.md): two cameras against three, and our parts against OpenCV's.
+[More measurements](docs/measurements.md): two cameras against three, a wrong mark size, and our parts against OpenCV's.
 
 ## The story
 
@@ -89,7 +100,7 @@ of error, the call, the simulator and the replay.
 [Pillow](https://python-pillow.org) (MIT-CMU) and [Matplotlib](https://matplotlib.org) (BSD-style) draw text and the
 printable sheets.
 
-**3D models:** ball by Tentrox and net by RS (both CC BY 4.0, adapted); stadium and asphalt from Poly Haven (CC0).
+**3D models:** ball by Tentrox and net by RS (both CC BY 4.0, adapted); surroundings and asphalt from Poly Haven (CC0).
 [Details and changes](assets/CREDITS.md).
 
 The PyAV package that `pip` installs includes x264, which is GPL. Nothing from it is copied here, but anyone shipping

@@ -1,4 +1,4 @@
-"""Broadcast-style replay of a call: the camera views, the 3D flight, then a push-in on the mark.
+"""Broadcast-style replay of a call: where the cameras' sight lines meet, the 3D flight, then a push-in on the mark.
 
 Everything drawn comes from the fit in call.py. Dots are measured ball positions, the ribbon is the fitted path.
 """
@@ -11,17 +11,17 @@ import pygfx as gfx
 from PIL import Image, ImageDraw, ImageFont
 from rendercanvas.offscreen import RenderCanvas
 import vision
-from model import ball_at, footprint, look_at, project, triangulate
+from model import ball_at, centre, footprint, look_at, project, triangulate
 
 W, H, OUT_FPS = 1600, 900, 30
-SLOW = 22                                   # flight plays at 1/22 speed
-INTRO, PUSH, HOLD = 3.0, 1.8, 4.5           # seconds
+FLY, WIDE, PUSH, HOLD = 7.0, 3.2, 1.6, 4.0   # seconds: the whole flight, its opening wide shot, the push-in, the call
 PANEL = (400, 225)                          # camera views down the left side
 COURT, OUTSIDE, LINE = (148, 94, 40), (84, 104, 52), (238, 242, 244)      # BGR
-SKY, BALL = (38, 27, 20), (62, 236, 214)
+BALL = (62, 236, 214)
 INK, DIM = (245, 245, 245), (190, 182, 176)
 COLOURS = {"IN": (96, 190, 70), "OUT": (66, 66, 226), "TOO CLOSE TO CALL": (40, 176, 245)}
-SUN = np.array([.36, .50, .79]) / np.linalg.norm([.36, .50, .79])          # matches the stadium picture
+SUN = np.array([.36, .50, .79]) / np.linalg.norm([.36, .50, .79])
+FENCE, FENCE_H, SCREEN_H, SCREEN = (9.14, 18.29), 3.0, 1.5, (58, 74, 30)     # metres from the net's middle; height of the posts and of the green screen; BGR
 NET_Y = 11.885                              # baseline to net
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 FONT_DIR = os.path.join(matplotlib.get_data_path(), "fonts", "ttf")       # DejaVu Sans, shipped with matplotlib
@@ -63,7 +63,7 @@ class View(gfx.Camera):
 
 class Scene:
     """One bounce on a full court. Court lines, mark and shadows are worked out exactly for each pixel;
-    net, ball, stadium and asphalt grain are ready-made models and pictures (see assets/CREDITS.md)."""
+    net, ball, trees and sky, and asphalt grain are ready-made models and pictures (see assets/CREDITS.md)."""
 
     def __init__(self, r, line_w, dots):
         self.r, self.b, self.line_w, self.dots = r, r["b"], line_w, dots
@@ -74,7 +74,7 @@ class Scene:
         g = np.arange(-400, 400) * .0005
         X, Y = np.meshgrid(self.mark[0] + g, self.mark[1] + g)
         self.far = np.min([np.hypot(X - x, Y - y) - a for x, y, a in zip(fx, fy, fa)], 0).astype(np.float32)
-        self.around = np.uint8(255 * (cv2.imread(f"{ASSETS}/stadium.jpg") / 255) ** .72)      # the photo is a little dark
+        self.around = cv2.imread(f"{ASSETS}/surroundings.jpg")
         grain = cv2.imread(f"{ASSETS}/asphalt.jpg", 0).astype(np.float32)
         self.grain = (grain - cv2.GaussianBlur(grain, (0, 0), 40, borderType=cv2.BORDER_REFLECT)) / grain.std()
 
@@ -102,14 +102,15 @@ class Scene:
         img[m] = np.clip(img[m] * (1 - a) + rgba[m][:, 2::-1] * alpha, 0, 255).astype(np.uint8)
 
     def sky(self, d):
-        """The stadium picture in directions d (last axis x, y, z)."""
+        """The photographed surroundings in directions d (last axis x, y, z), turned so its bright side is where SUN is."""
         h, w = self.around.shape[:2]
-        u = (np.arctan2(d[..., 0], d[..., 1]) / (2 * np.pi) + .5) * w
+        u = (np.arctan2(d[..., 0], d[..., 1]) / (2 * np.pi) + .436) % 1 * w
         v = (.5 - np.arctan2(d[..., 2], np.hypot(d[..., 0], d[..., 1])) / np.pi) * h
         return cv2.remap(self.around, u.astype(np.float32), v.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP).astype(np.float32)
 
-    def draw(self, eye, target, cx, t, close=0.0):
-        """One picture from eye towards target. close fades in the measuring graphics."""
+    def draw(self, eye, target, cx, t, close=0.0, under_ball=None):
+        """One picture from eye towards target. close fades in the measuring graphics.
+        under_ball(img, pr) may draw on the picture just before the ball goes in."""
         R, tv = look_at(eye, target)
         f = .95 * W
         k = np.array([f, cx, H / 2, 0, 0, 0, 0])
@@ -122,11 +123,22 @@ class Scene:
         d = np.dstack([u, v, np.ones_like(u)]) @ R.astype(np.float32)
         s = np.where(d[..., 2] < -1e-3, -eye[2] / np.minimum(d[..., 2], -1e-3), 1e4).astype(np.float32)
         x, y = (eye[i] + d[..., i] * s for i in (0, 1))
-        floor = d[..., 2] < -1e-3
-        # the stadium picture was taken from head height; lay its grass on the ground around the court
-        around = d.copy()
-        around[floor] = np.stack([x - self.mid[0], y - self.mid[1], np.full_like(x, -1.7)], -1)[floor]
-        img = self.sky(around)
+        # a fence with a green screen on its lower half stands round the court; the photo shows above it
+        wall = np.full_like(x, 1e4)
+        for i, half in enumerate(FENCE):
+            with np.errstate(divide="ignore"):
+                q = (self.mid[i] + np.sign(d[..., i]) * half - eye[i]) / d[..., i]
+            wall = np.minimum(wall, np.where(np.isfinite(q) & (q > 0), q, 1e4))
+        floor = (d[..., 2] < -1e-3) & (s <= wall)
+        img = self.sky(d)
+        z = eye[2] + d[..., 2] * wall
+        run = np.where(np.abs(np.abs(eye[0] + d[..., 0] * wall - self.mid[0]) - FENCE[0]) < .01, eye[1] + d[..., 1] * wall, eye[0] + d[..., 0] * wall)
+        soft = np.maximum(wall / f, 1e-3)                 # one pixel, in metres
+        post = np.clip((.03 - np.abs((run + 1.5) % 3 - 1.5)) / soft + .5, 0, 1)
+        img = blend(img, SCREEN, np.clip((SCREEN_H - z) / soft, 0, 1) * ~floor)
+        wire = np.minimum(.0035 / soft, 1)            # chain link, too fine to draw wire by wire
+        rail = np.clip((.03 - np.minimum(np.abs(z - FENCE_H), np.abs(z - SCREEN_H))) / soft + .5, 0, 1)
+        img = blend(img, (70, 78, 62), np.maximum(np.maximum(post, rail), np.clip(wire, .12, .3)) * np.clip((FENCE_H + .03 - z) / soft, 0, 1) * ~floor)
 
         # court paint. cover() is the share of a pixel between lo and hi, so distant lines fade instead of flickering
         size = [np.maximum(sum(np.abs(g) for g in np.gradient(q)), 1e-6) for q in (x, y)]
@@ -136,7 +148,7 @@ class Scene:
         X, Y, px, py, w = np.abs(x - self.mid[0]), np.abs(y - self.mid[1]), *size, self.line_w
         across = lambda lo, hi: cover(X, lo, hi, px)
         along = lambda lo, hi: cover(Y, lo, hi, py)
-        img = blend(img, OUTSIDE, across(-1, 9.14) * along(-1, 18.29))
+        img = blend(img, OUTSIDE, floor * 1.0)
         img = blend(img, COURT, across(-1, 5.485) * along(-1, NET_Y))
         half = .025
         paint = np.max([across(-1, 5.485) * along(NET_Y - w, NET_Y),                                  # baselines
@@ -145,7 +157,7 @@ class Scene:
                         across(-1, half) * np.maximum(along(-1, 6.40), along(NET_Y - .1, NET_Y))], 0)  # centre line and marks
         img = blend(img, LINE, paint)
         pix = np.hypot(px, py) / 1.4
-        on = (across(-1, 9.14) * along(-1, 18.29)) * np.clip(.006 / pix, 0, 1) * np.clip(pix / .002, 0, 1)
+        on = floor * np.clip(.006 / pix, 0, 1) * np.clip(pix / .002, 0, 1)
         grain = cv2.remap(self.grain, (x * 512 % 512).astype(np.float32), (y * 512 % 512).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
         img *= (1 + .07 * grain * on)[..., None]
 
@@ -187,6 +199,8 @@ class Scene:
                 for q in pr(seen[:, 1:]) if len(seen) else ():
                     if abs(q - W / 2).max() < 2 * W:
                         cv2.circle(img, tuple(np.round(q * 16).astype(int)), 16 * 3, (255, 255, 255), -1, cv2.LINE_AA, 4)
+        if under_ball:
+            under_ball(img, pr)
         if close < .5:
             top = ball[2] + rad
             low = max(ball[2] - rad, 0)                       # while it is squashed, the ground flattens the ball
@@ -225,18 +239,27 @@ def render(folder, s, obs, r):
     b, line_w = r["b"], s.get("line_width_mm", 50) / 1e3
     tag = "SIMULATED FOOTAGE" if s.get("simulated") else ""
     dots = measured_path(obs, r)
-    t0, t1, tb = dots[0, 0], dots[-1, 0], b[2]
+    tb = b[2]                                             # show 3 m of flight before the bounce and 1 m after it
+    t0, t1 = max(dots[0, 0], tb - 3 / np.linalg.norm(b[3:6])), min(dots[-1, 0], tb + 1.0 / np.linalg.norm(b[6:9]))
+    dots = dots[dots[:, 0] >= t0]
     views = [camera_pictures(o, d, t0, t1) for o, d in zip(obs, r["offsets"])]
     sc = Scene(r, line_w, dots)
     col = COLOURS[r["call"]]
+    slow = FLY / (t1 - t0)
     d_mm, e_mm = r["margin_mm"], 1.96 * r["sd_mm"]
 
     # virtual camera: beside the flight on the out side, sinking towards the bounce, then straight above the mark
     v = b[3:5] / max(np.linalg.norm(b[3:5]), 1e-6)
     side = np.array([-v[1], v[0]]) * (-1 if v[0] > 0 else 1)
     far_eye = np.r_[sc.mark[:2] + 4.0 * side, 1.25]
-    low_eye = np.r_[sc.mark[:2] + 1.25 * side, .42]
-    span = max(.24, 2.2 * abs(d_mm) / 1e3 + .16)
+    low_eye = np.r_[sc.mark[:2] + 1.6 * side, .5]
+    # opening shot: from the out side, in the widest gap between the cameras, far enough back to see them all
+    spots = [centre(c["rvec"], c["tvec"]) for c in r["cams"]]
+    turn = lambda a, p: abs((a - np.degrees(np.arctan2(p[1] - sc.mark[1], p[0] - sc.mark[0])) + 180) % 360 - 180)
+    best = np.radians(max(range(-160, -19, 5), key=lambda a: min(turn(a, p) for p in spots)))
+    reach = max(np.linalg.norm(p[:2] - sc.mark[:2]) for p in spots) + 3.6
+    wide_eye = np.r_[sc.mark[:2] + reach * np.array([np.cos(best), np.sin(best)]), 2.7]
+    span = max(.24, 2.2 * abs(d_mm) / 1e3 + .16, 1.3e-3 * np.ptp(r["mark_y_mm"]))
     look = np.array([sc.mark[0], (sc.mark[1] + np.clip(0, sc.mark[1] - span / 4, sc.mark[1] + span / 4)) / 2, 0])
     top_eye = look + [0, -.04 * span, span * .95 * W / H]
 
@@ -258,6 +281,28 @@ def render(folder, s, obs, r):
             cv2.circle(pic, tuple(np.round(o["uv"][i] * k * 16).astype(int)), 16 * 11, (255, 255, 255), 1, cv2.LINE_AA, 4)
         return pic
 
+    def sight_lines(t):
+        """Each camera as a screen held up in front of it, with the line from its lens to the ball."""
+        def draw(img, pr):
+            ball = ball_at(b, t)[0]
+            for j, c in enumerate(r["cams"]):
+                pic = camera_view(j, t, 480)
+                h, w = pic.shape[:2]
+                k = w / obs[j]["lens"]["size"][0]
+                size = np.array([[0, 0], [w, 0], [w, h], [0, h]], np.float32)
+                rays = np.column_stack([(size / k - c["K9"][1:3]) / c["K9"][0], np.ones(4)]) @ cv2.Rodrigues(c["rvec"])[0]
+                quad = pr(spots[j] + .62 * rays).astype(np.float32)
+                M = cv2.getPerspectiveTransform(size, quad)
+                a = cv2.warpPerspective(np.full((h, w), 255, np.uint8), M, (W, H), flags=cv2.INTER_AREA)[..., None] / 255
+                img[:] = (img * (1 - a) + cv2.warpPerspective(pic, M, (W, H), flags=cv2.INTER_LINEAR) * a).astype(np.uint8)
+                eye, end = pr([spots[j], ball])
+                for corner in quad:
+                    poly(img, np.array([eye, corner]), (235, 235, 235), 1)
+                poly(img, quad[[0, 1, 2, 3, 0]], (245, 245, 245), 2)
+                layer = img.copy(); poly(layer, np.array([eye, end]), BALL, 9); cv2.addWeighted(layer, .3, img, .7, 0, img)
+                poly(img, np.array([eye, end]), (200, 255, 245), 2)
+        return draw
+
     def stack(img, t):
         x, y = 24, 24
         for j in range(len(obs)):
@@ -271,35 +316,29 @@ def render(folder, s, obs, r):
         return [(f"CAM {o['name']}", (x + 12 + j * dx, y + 10 + j * dy), 17, INK, True, "la") for j, o in enumerate(obs)]
 
     out, vs = vision.writer(f"{folder}/replay.mp4", W, H, OUT_FPS)
-    n_fly = int((t1 - t0) * SLOW * OUT_FPS)
-    total = int(INTRO * OUT_FPS) + n_fly + int((PUSH + HOLD) * OUT_FPS)
+    total = int((FLY + PUSH + HOLD) * OUT_FPS)
     for i in range(total):
         sec = i / OUT_FPS
-        if sec < INTRO:                                       # the raw material
-            img = np.empty((H, W, 3), np.uint8); img[:] = SKY
-            n = len(obs); w = (W - 24 * (n + 1)) // n
-            t = t0 + (t1 - t0) * sec / INTRO
-            for j in range(n):
-                pic = camera_view(j, t, w)
-                y = (H - pic.shape[0]) // 2
-                img[y:y + pic.shape[0], 24 + j * (w + 24):24 + j * (w + 24) + w] = pic
-            texts(img, names(24, y, w + 24, 0) + [
-                (f"{n} cameras, {obs[0]['fps']:.0f} frames a second, lined up on one clock", (24, y - 34), 30, INK, True, "ls"),
-                ("The ball is found in each view. Where the sight lines meet gives its path in 3D.", (24, y + pic.shape[0] + 24), 22, DIM, False, "la")])
+        t = min(t0 + sec / slow, t1)
+        push = ease((sec - FLY) / PUSH)
+        u = ease(sec / ((tb - t0) * slow + .4))
+        near = ease((sec - WIDE + .8) / 1.6)                  # from the wide shot down to the ball
+        ball = ball_at(b, t)[0]
+        eye = far_eye + (low_eye - far_eye) * u
+        aim = (1 - u) * (.65 * ball + .35 * sc.mark) + u * np.r_[sc.mark[:2], .30]   # follow the ball in, settle on the bounce
+        eye, aim = wide_eye + (eye - wide_eye) * near, np.r_[sc.mark[:2], .75] * (1 - near) + aim * near
+        eye, aim = eye + (top_eye - eye) * push, aim + (look - aim) * push
+        img, pr = sc.draw(eye, aim, W * (.5 + .13 * near), t, float(np.clip(2 * push - 1, 0, 1)), sight_lines(t) if near < .35 else None)
+        if near < .35:
+            cv2.rectangle(img, (0, H - 132), (W, H), (26, 22, 20), -1)
+            items = [(f"{len(obs)} cameras. One bounce. In or out?", (36, H - 80), 46, INK, True, "lm"),
+                     ("Each camera gives a line of sight. Where the lines meet is the ball.", (36, H - 34), 23, DIM, False, "lm")]
         else:
-            q = sec - INTRO
-            t = min(t0 + q / SLOW, t1)
-            push = ease((q - n_fly / OUT_FPS) / PUSH)
-            u = ease(q / ((tb - t0) * SLOW + .4))
-            mid = far_eye + (low_eye - far_eye) * u
-            ball = ball_at(b, t)[0]
-            aim = (1 - u) * (.65 * ball + .35 * sc.mark) + u * np.r_[sc.mark[:2], .30]   # follow the ball in, settle on the bounce
-            eye, aim = mid + (top_eye - mid) * push, aim + (look - aim) * push
-            img, pr = sc.draw(eye, aim, W * .63, t, float(np.clip(2 * push - 1, 0, 1)))
             stack(img, t)
             items = names(24, 24, 0, PANEL[1] + 14)
             if push < 1:
-                items += [(f"1/{SLOW} speed", (W - 28, 28), 20, DIM, False, "ra"),
+                img[18:88, W - 190:W - 16] = img[18:88, W - 190:W - 16] // 3
+                items += [(f"1/{slow:.0f} speed", (W - 28, 28), 20, DIM, False, "ra"),
                           (f"ball {r['speed_kmh']:.0f} km/h", (W - 28, 56), 20, DIM, False, "ra")]
             if push == 1:                                     # the measurement
                 x = sc.mark[0] + span * .36
@@ -317,9 +356,9 @@ def render(folder, s, obs, r):
                 items += [(r["call"], (box / 2, H - 58), 52 if box > 400 else 72, INK if r["call"] != "TOO CLOSE TO CALL" else (25, 25, 25), True, "mm"),
                           (f"Mark {abs(d_mm):.0f} mm {where}", (box + 34, H - 74), 34, INK, True, "lm"),
                           (f"95% range: plus or minus {e_mm:.0f} mm (yellow band)", (box + 34, H - 32), 22, DIM, False, "lm")]
-            texts(img, items)
         if tag:
-            texts(img, [(tag, (W - 28, H - 24), 16, DIM, True, "rs")])
+            items.append((tag, (W - 28, H - 24), 16, DIM, True, "rs"))
+        texts(img, items)
         f = av.VideoFrame.from_ndarray(img, "bgr24"); f.pts = i
         out.mux(vs.encode(f))
     out.mux(vs.encode(None)); out.close()

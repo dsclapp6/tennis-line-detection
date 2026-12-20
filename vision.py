@@ -80,7 +80,7 @@ def load_lens(stem):
 
 
 def find_clip(stem):
-    for ext in (".mp4", ".mov", ".MP4", ".MOV", ".m4v"):
+    for ext in (".mp4", ".mov", ".MP4", ".MOV", ".m4v", ".M4V"):
         if os.path.exists(stem + ext):
             return stem + ext
 
@@ -215,25 +215,41 @@ def ball_candidates(path, fps, bg):
     return out
 
 
+GAP, TURN = 4, 3.0   # frames the ball may go missing; what one sharp turn (the bounce) costs
+
+
 def track(cands, min_len=10):
-    """Link blobs frame to frame by constant velocity and return the track that travels furthest: t, uv arrays."""
-    live, done = [], []
-    for i, (t, blobs) in enumerate(cands):
-        free = list(blobs)
-        for tr in live:
-            last, gap = tr[-1], i - tr[-1][0]
-            vel = (np.subtract(last[2], tr[-2][2]) / max(1, last[0] - tr[-2][0])) if len(tr) > 1 else np.zeros(2)
-            pred = np.add(last[2], vel * gap)
-            # a bounce reverses the vertical speed, so the gate grows with speed
-            gate = (12 + 2.2 * np.linalg.norm(vel)) * gap if len(tr) > 1 else 90
-            near = [(np.hypot(b[0] - pred[0], b[1] - pred[1]), b) for b in free if .3 < b[2] / last[3] < 3.3]
-            if near and min(near)[0] < gate:
-                b = min(near)[1]; free.remove(b)
-                tr.append((i, t, b[:2], b[2]))
-        done += [tr for tr in live if i - tr[-1][0] > 4]
-        live = [tr for tr in live if i - tr[-1][0] <= 4] + [[(i, t, b[:2], b[2])] for b in free]
-    good = [tr for tr in done + live if len(tr) >= min_len]
-    if not good:
+    """The longest smooth path of a moving blob: t, uv arrays.
+
+    Looks at every pair of blobs a few frames apart, so there is no limit on speed. Moving on at the same velocity is
+    free, a small change costs a little and a sharp turn costs TURN. Each step earns up to 1 for moving, so a path that
+    jumps between unrelated blobs loses, and so does anything that stands still."""
+    best, came, top = {}, {}, (0.0, None)          # best[i, a, j, b]: worth of the path whose last two blobs are a in i, b in j
+    ending = [[[] for _ in blobs] for _, blobs in cands]
+    for j, (_, blobs) in enumerate(cands):
+        for i in range(max(0, j - GAP), j):
+            for a, p in enumerate(cands[i][1]):
+                for b, q in enumerate(blobs):
+                    if not .3 < q[2] / p[2] < 3.3:
+                        continue
+                    v = np.subtract(q[:2], p[:2]) / (j - i)
+                    speed = np.hypot(*v)
+                    gain = min(speed, 20) / 20 - .3 * (j - i - 1)
+                    worth, prev = gain, None
+                    for h, c in ending[i][a]:
+                        u = np.subtract(p[:2], cands[h][1][c][:2]) / (i - h)
+                        bend = np.hypot(*(v - u)) / (3 + .1 * np.hypot(*u))
+                        w = best[h, c, i, a] + gain - min(bend ** 2 / 2, TURN)
+                        if w > worth:
+                            worth, prev = w, (h, c, i, a)
+                    best[i, a, j, b], came[i, a, j, b] = worth, prev
+                    ending[j][b].append((i, a))
+                    if worth > top[0]:
+                        top = worth, (i, a, j, b)
+    path, key = [], top[1]
+    while key:
+        path.append(key[2:]); first = key[:2]; key = came[key]
+    path = [first, *path[::-1]] if path else []
+    if len(path) < min_len:
         raise ValueError("no moving yellow ball found")
-    best = max(good, key=lambda tr: np.linalg.norm(np.ptp([q[2] for q in tr], axis=0)))
-    return np.array([q[1] for q in best]), np.array([q[2] for q in best])
+    return np.array([cands[i][0] for i, _ in path]), np.array([cands[i][1][a][:2] for i, a in path])

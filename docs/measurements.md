@@ -1,21 +1,53 @@
 # Measurements in detail
 
-Back to the [README](../README.md). Everything here is on **simulated footage**: 60 bounces at 21 to 58 km/h, with the cameras moved
-every 10 and 2 mm of random tape-measure error in the marker positions. Run `bench.py run`, then `bench.py report` to repeat it.
+Back to the [README](../README.md). Everything here is on **simulated footage**, with the cameras moved
+every 10 bounces and 2 mm of random tape-measure error in the marker positions. There are two sets: 60 bounces at 21 to
+58 km/h, and 40 at serve speed, 105 to 199 km/h. Run `bench.py run`, then `bench.py report` to repeat the first, and add
+`--fast` to both for the second.
 
 ## What each part adds
 
+**21 to 58 km/h, 60 bounces**
+
 | setup | median error, mm | 95% within, mm | worst, mm | true answer inside 95% range | no answer |
 |---|---|---|---|---|---|
-| **3 cameras, flash** | 1.1 | 3.2 | 3.7 | 95% | 0 |
-| 3 cameras, clap only | 1.1 | 3.2 | 3.7 | 95% | 0 |
-| 2 cameras, flash | 1.3 | 3.3 | 5.6 | 93% | 0 |
-| flash only, ball not used to refine sync | 1.2 | 2.9 | 9.5 | 98% | 17 of 60 |
+| **3 cameras, flash** | 1.1 | 3.2 | 3.7 | 100% | 0 |
+| 3 cameras, clap only | 1.1 | 3.2 | 3.7 | 100% | 0 |
+| 2 cameras, flash | 1.3 | 3.3 | 5.6 | 100% | 0 |
+| flash only, ball not used to refine sync | 1.2 | 2.8 | 9.5 | 100% | 16 of 60 |
 | no joint fit: triangulate each frame, two parabolas | 2.2 | 10.0 | 13.4 | none given | 0 |
+
+**105 to 199 km/h, 40 bounces**
+
+| setup | median error, mm | 95% within, mm | worst, mm | true answer inside 95% range | no answer |
+|---|---|---|---|---|---|
+| **3 cameras, flash** | 1.3 | 5.3 | 6.1 | 100% | 0 |
+| 3 cameras, clap only | 1.3 | 5.4 | 5.8 | 100% | 2 of 40 |
+| 2 cameras, flash | 1.6 | 5.3 | 12.7 | 98% | 0 |
+| flash only, ball not used to refine sync | 1.3 | 1.4 | 1.4 | 100% | 38 of 40 |
+| no joint fit: triangulate each frame, two parabolas | 8.6 | 37.2 | 62.2 | none given | 0 |
+
+Two habits matter far more at serve speed: lining up the clocks with the ball itself, and fitting everything at once.
+
+## If the mark is not the size the formula says
+
+Here the ball leaves a smaller or larger mark than the program assumes. No wrong calls in any row.
+
+| real mark | median error, slower / serve | true answer inside 95% range, slower / serve |
+|---|---|---|
+| 80% of the formula | 4.4 / 3.9 mm | 93% / 100% |
+| 90% | 2.6 / 2.2 mm | 100% / 100% |
+| 100% | 1.1 / 1.3 mm | 100% / 100% |
+| 110% | 1.2 / 1.9 mm | 100% / 100% |
+| 120% | 3.1 / 3.6 mm | 100% / 92% |
+
+The range is cautious when the formula is right: it held the truth every time, where 95% was the aim. The price is more
+"too close to call" under 7 mm.
 
 ## Our parts against ready-made ones
 
-Where a ready-made version exists, ours was measured against it on the same simulated frames (`bench.py pieces`):
+Where a ready-made version exists, ours was measured against it on the same simulated frames (`bench.py pieces`).
+These numbers are from a slower bounce, before the ball tracker was changed for serves:
 
 | ball finder | median error, px | 95th percentile | ball missed |
 |---|---|---|---|

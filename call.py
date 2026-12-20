@@ -16,16 +16,17 @@ import cv2
 import numpy as np
 from scipy.optimize import least_squares
 import vision
-from model import BALL_R, G, N_BALL, ball_at, centre, footprint, margin, project, triangulate
+from model import BALL_R, G, N_BALL, ball_at, centre, footprint, margin, project, reach, triangulate
 
 SURE = 1.96   # standard deviations of daylight needed between the mark and the line's edge to make a call (95%)
+MARK_SD = .15   # the mark's size comes from a formula nobody here has measured: allow it to be 15% off (one sd)
 
 
 def observe(folder):
     """All the pixel work. Per camera: lens, marker pixels, ball track, flash time, clap time."""
     s = json.load(open(f"{folder}/session.json"))
     names = sorted({os.path.splitext(f)[0] for f in os.listdir(folder)
-                    if re.fullmatch(r"(?!replay)[A-Za-z0-9-]+\.(mp4|mov|m4v)", f, re.I)})
+                    if re.fullmatch(r"(?!replay|\.).+(?<!_lens)\.(mp4|mov|m4v)", f, re.I)})
     if len(names) < 2:
         raise SystemExit(f"{folder}: need at least 2 camera clips, found {names}")
 
@@ -189,7 +190,7 @@ def solve(s, obs, refine_sync=True):
     def slope(f):
         return np.array([(f(b + h) - f(b - h)) / 2e-6 for h in np.eye(N_BALL) * 1e-6])
     d, gd = margin(b), slope(margin)
-    sd = float(np.sqrt(gd @ C[:N_BALL, :N_BALL] @ gd))
+    sd = float(np.hypot(np.sqrt(gd @ C[:N_BALL, :N_BALL] @ gd), MARK_SD * reach(b)))
     p_in = .5 * (1 + erf(d / sd / np.sqrt(2)))
     fx, fy, fa = footprint(b)
     return dict(call="TOO CLOSE TO CALL" if abs(d) < SURE * sd else "IN" if d > 0 else "OUT",
