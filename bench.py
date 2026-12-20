@@ -149,9 +149,18 @@ def pieces():
     for k, e in err.items():
         print(f"| {k} | {np.nanmedian(e):.2f} | {np.nanpercentile(e, 95):.2f} | {np.mean(np.isnan(e)):.0%} |")
 
+    triangulation(truth, at)
+
+
+def triangulation(truth, at):
     # triangulation alone: true ball positions, 0.3 px of noise, two and three views
     rng, cams = np.random.default_rng(0), truth["cams"]
     X = at(np.linspace(-.1, .1, 2000))
+    seen = np.ones(len(X), bool)                                   # only moments every camera sees: a fast ball is outside some pictures
+    for c in cams:
+        u, z = project(c["K9"], c["rvec"], c["tvec"], X), (X @ cv2.Rodrigues(np.array(c["rvec"]))[0].T + np.ravel(c["tvec"]))[:, 2]
+        seen &= (z > 0) & (u[:, 0] >= 0) & (u[:, 0] < synth.W) & (u[:, 1] >= 0) & (u[:, 1] < synth.H)
+    X = X[seen]
     uv = [project(c["K9"], c["rvec"], c["tvec"], X) + rng.normal(0, .3, (len(X), 2)) for c in cams]
     P = [np.hstack([cv2.Rodrigues(np.array(c["rvec"]))[0], np.reshape(c["tvec"], (3, 1))]) for c in cams]
     q = cv2.triangulatePoints(P[0], P[1], undistort(cams[0]["K9"], uv[0]).T, undistort(cams[1]["K9"], uv[1]).T)
@@ -162,6 +171,7 @@ def pieces():
     for k, Y in out.items():
         e = np.linalg.norm(Y - X, axis=1) * 1e3
         print(f"| {k} | {np.median(e):.2f} | {np.percentile(e, 95):.2f} |")
+    print(f"{len(X)} moments seen by every camera")
 
 
 if __name__ == "__main__":

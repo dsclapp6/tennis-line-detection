@@ -46,18 +46,20 @@ The range is cautious when the formula is right: it held the truth every time, w
 
 ## Our parts against ready-made ones
 
-Where a ready-made version exists, ours was measured against it on the same simulated frames (`bench.py pieces`).
-These numbers are from a slower bounce, before the ball tracker was changed for serves:
+Where a ready-made version exists, ours was measured against it on the same simulated frames of the demo bounce, a
+173 km/h serve (`bench.py pieces`):
 
 | ball finder | median error, px | 95th percentile | ball missed |
 |---|---|---|---|
-| **ours** | 0.10 | 0.24 | 0% |
-| OpenCV colour threshold + moments | 0.25 | 0.50 | 0% |
-| OpenCV colour threshold + enclosing circle | 0.45 | 1.04 | 0% |
-| OpenCV HoughCircles | 1.66 | 11.80 | 23% |
+| **ours** | 0.19 | 0.64 | 0% |
+| OpenCV colour threshold + moments | 0.44 | 1.05 | 0% |
+| OpenCV colour threshold + enclosing circle | 0.67 | 2.39 | 0% |
+| OpenCV HoughCircles | 3.59 | 12.96 | 60% |
+
+Triangulation uses the true path with 0.3 px of noise added, at the 934 moments every camera sees the ball:
 
 | triangulation | median error, mm | 95th percentile |
 |---|---|---|
-| OpenCV `triangulatePoints`, 2 views (all it supports) | 1.00 | 1.97 |
-| ours, 2 views | 1.00 | 1.97 |
-| **ours, 3 views** | 0.74 | 1.41 |
+| OpenCV `triangulatePoints`, 2 views (all it supports) | 0.99 | 2.11 |
+| ours, 2 views | 0.99 | 2.11 |
+| **ours, 3 views** | 0.79 | 1.69 |
