@@ -38,7 +38,7 @@ in and the flight out, and works out where the two must meet.
 ### The sunny side pulled the ball sideways
 
 The first ball finder marked pixels that were bright enough and took their middle. Sunlight makes one side of the ball
-brighter, so that middle sat one to two pixels towards the sun. Two pixels can be several millimetres on the court.
+brighter, so that middle sat one to two pixels towards the sun. Two pixels can be several millimeters on the court.
 
 The fix was to ask two questions about every pixel instead of one: how much of this pixel is covered by ball, and how
 brightly is that part lit? Only the first one says where the ball is. The lean dropped below a tenth of a pixel.
@@ -71,7 +71,7 @@ Easy to fix, and a good reminder that the test equipment needs testing too.
 ### The first replay looked home-made
 
 The first 3D replay drew a flat court and a plain sphere. It was accurate but dull. The net and ball are now
-ready-made models under open licences ([credits](assets/CREDITS.md)). The court lines, the ball's path and the mark are
+ready-made models under open licenses ([credits](assets/CREDITS.md)). The court lines, the ball's path and the mark are
 still calculated, so nothing decorative can move the call. The net model was the wrong height, so it was reshaped
 to the rulebook's 1.07 m at the posts and 0.914 m in the middle.
 

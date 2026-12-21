@@ -6,10 +6,10 @@ You need two or three phones on tripods, a printer, a tape measure and a torch.
 
 1. Run `.venv/bin/python board.py` or use the files in [`print/`](../print). Glue the lens board to something flat and
    stiff. Print scale does not matter.
-2. Tape six ground markers flat around the spot, three on each side of the line, about a metre apart. Measure each
-   marker's **centre**. This is the most important measurement, so use a tape measure and a square corner.
+2. Tape six ground markers flat around the spot, three on each side of the line, about a meter apart. Measure each
+   marker's **center**. This is the most important measurement, so use a tape measure and a square corner.
 3. Put the phones 2.5 to 3.5 m away at chest height or higher, spread around the line. All markers and the last half
-   metre of flight must be in view of every phone.
+   meter of flight must be in view of every phone.
 4. Use 240 frames a second in bright light. Lock focus and exposure, turn off stabilisation and don't zoom.
 5. On each phone, in that same mode, film the lens board for about 20 seconds. Tilt it, turn it, and take it into every
    corner of the picture.

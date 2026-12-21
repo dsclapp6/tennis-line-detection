@@ -2,11 +2,13 @@
 
 Finds where a tennis ball bounced from two or three videos and calls it in, out or too close to call.
 
-[![Simulated footage: three cameras sight a 173 km/h ball, a 3D replay shows it landing on the line, and the call is IN by 19 mm](demo/demo.webp)](demo/demo.mp4)
+<a href="demo/demo.mp4"><img src="demo/demo.webp" width="100%" alt="Simulated footage. Three cameras sight a 173 km/h ball, a 3D replay follows it down, and the call is in by 19 mm, plus or minus 10."></a>
 
-Each camera gives one line of sight, and the ball is where they meet. The 3D replay follows the ball's measured path, then looks straight down
-at the mark it left. The yellow band is the margin of error. If the band crosses the line's outer edge, the call is
-"too close to call". Click the picture for the full video.
+The replay follows the ball's measured path, then looks straight down at the mark it left. The yellow band is the margin
+of error. If it crosses the line's outer edge, the call is "too close to call". Click for the full video.
+
+**[Try it on one clip in your browser.](https://tennissim.darioushclapp.com)** The website is a simpler version, with
+[its own numbers](#the-website).
 
 **The footage is simulated.** A program in this repository films an imaginary bounce, and the caller sees only the
 video files. That makes it possible to check every answer against the truth. **It has not been tested on a real court**,
@@ -14,13 +16,22 @@ and real footage should be expected to be less accurate.
 
 ## How it works
 
+<p>
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/how-it-works-phone-dark.webp">
+  <source media="(max-width: 600px)" srcset="docs/how-it-works-phone-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/how-it-works-dark.webp">
+  <img src="docs/how-it-works-light.webp" width="100%" alt="Five steps on simulated footage. Calibrate: six markers found on the ground. Sync: the same flash seen at three different times. Find the ball: its pixels, and how much of each is ball. Fit the bounce: lines from three cameras meet along one path. Call: the mark reaches 19 mm past the line's outer edge, give or take 10, so it is in.">
+</picture>
+</p>
+
 1. **Calibrate.** A printed pattern shows how each lens bends the picture. Markers at measured spots on the ground show
    where each camera stands.
 2. **Sync.** The cameras start at different moments. A flash or a clap lines up their clocks roughly, and the ball itself
    lines them up to a small fraction of a frame.
 3. **Find the ball.** For each pixel the program works out how much of it is covered by ball, separately from how
    brightly it is lit. Otherwise the sunny side would drag the measured position sideways.
-4. **Fit the bounce.** The lines of sight cross at the ball. One fit covers the flight in, the squash on the ground and
+4. **Fit the bounce.** Each camera gives one line of sight, and the ball is where they cross. One fit covers the flight in, the squash on the ground and
    the flight out, because the bounce itself happens between two frames.
 5. **Call.** A ball is in if any part of its mark touches the line. The fit carries the uncertainty of everything above,
    and that becomes the margin of error.
@@ -52,7 +63,18 @@ To film your own bounce, follow the [filming guide](docs/filming.md).
 
 ## Accuracy and limits
 
-On 100 simulated bounces, from slow shots to fast serves, there were no wrong calls. Speeds are at the bounce.
+On 100 simulated bounces, from slow shots to fast serves, there were no wrong calls.
+
+<p>
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/calls-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/calls-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/calls-dark.svg">
+  <img src="docs/calls-light.svg" width="100%" alt="Each simulated bounce as a dot at its true distance from the line's outer edge. Every bounce called out was out and every bounce called in was in. The 24 that were too close to call all lie within 7 mm of the edge.">
+</picture>
+</p>
+
+Speeds are at the bounce.
 
 | | 60 slower bounces, 21 to 58 km/h | 40 serve-speed bounces, 105 to 199 km/h |
 |---|---|---|

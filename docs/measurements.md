@@ -52,8 +52,8 @@ Where a ready-made version exists, ours was measured against it on the same simu
 | ball finder | median error, px | 95th percentile | ball missed |
 |---|---|---|---|
 | **ours** | 0.19 | 0.64 | 0% |
-| OpenCV colour threshold + moments | 0.44 | 1.05 | 0% |
-| OpenCV colour threshold + enclosing circle | 0.67 | 2.39 | 0% |
+| OpenCV color threshold + moments | 0.44 | 1.05 | 0% |
+| OpenCV color threshold + enclosing circle | 0.67 | 2.39 | 0% |
 | OpenCV HoughCircles | 3.59 | 12.96 | 60% |
 
 Triangulation uses the true path with 0.3 px of noise added, at the 934 moments every camera sees the ball:
