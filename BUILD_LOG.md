@@ -147,6 +147,14 @@ never said anything was wrong. A video file lists its own length near the start,
 is really there, and says "It's damaged" in about a tenth of a second. The Python program got the same treatment: a missing
 folder, a broken settings file or a damaged video now gets one plain sentence.
 
+### A ball that was really out
+
+All four balls in the first sample rally landed in, so nobody saw the page say "Out". The rest of the same filmed match
+was searched with the program exactly as it was. It called 11 balls out. Six had a small enough margin to be worth checking by eye: one
+was a real shot, three were a player bouncing or tapping a ball between points, and two were the same serve toss, which it took for a bounce.
+The real one is the sample now: a return that floats wide, 86 cm out, give or take 21. The scoreboard in the
+film gives the point to the other side.
+
 ## What it taught
 
 - **Solve for everything at once.** Finding the cameras, then the clocks, then the ball lets each step inherit the last
