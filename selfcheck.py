@@ -5,10 +5,12 @@
 import copy
 import json
 import os
+import tempfile
 import numpy as np
 import cv2
 import call
 import synth
+import vision
 from model import ball_at, centre, project, triangulate, undistort
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -97,6 +99,28 @@ def main():
     except SystemExit:
         refused = True
     check("refuses to call with no flash and no clap", not refused, 1, "")
+
+    # bad input ends in one plain sentence, not in an error dump
+    with tempfile.TemporaryDirectory() as d:
+        half = f"{d}/half.mp4"
+        with open(f"{CLIP}/A.mp4", "rb") as f, open(half, "wb") as g:
+            g.write(f.read(os.path.getsize(f.name) // 2))
+        with open(f"{d}/text.mp4", "w") as g:
+            g.write("hello")
+        crashed = []
+        for name, text, do in (("no folder", None, lambda: vision.session(f"{d}/nope")), ("no session", None, lambda: vision.session(d)),
+                               ("broken session", "{", lambda: vision.session(d)), ("no points", "{}", lambda: vision.session(d)),
+                               ("half a video", None, lambda: vision.scan(half, None)), ("text", None, lambda: vision.scan(f"{d}/text.mp4", None))):
+            if text:
+                with open(f"{d}/session.json", "w") as g:
+                    g.write(text)
+            try:
+                do(); crashed.append(name)
+            except SystemExit:
+                pass
+            except Exception:
+                crashed.append(name)
+    check("refuses 6 kinds of bad input " + ", ".join(crashed), len(crashed), 1, "")
 
     # the replay's ready-made models must sit where the measurements put them
     import replay

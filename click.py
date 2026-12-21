@@ -15,8 +15,10 @@ import vision
 
 
 def main():
+    if len(sys.argv) != 2:
+        raise SystemExit("which clip? For example: click.py clips/mine/A.mp4")
     path = sys.argv[1]
-    names = list(json.load(open(os.path.join(os.path.dirname(path), "session.json")))["points_mm"])
+    names = list(vision.session(os.path.dirname(path) or ".")["points_mm"])
     _, img = next(vision.frames(path))
     h, w = img.shape[:2]
     k = min(1, 1400 / w)

@@ -1,6 +1,7 @@
 """Everything that reads pixels or sound: lens calibration, ground markers, flash/clap, ball tracking."""
 import json
 import os
+from contextlib import contextmanager
 from fractions import Fraction
 import av
 import cv2
@@ -9,9 +10,47 @@ from board import BOARD, GROUND
 from model import K_dist, project, undistort
 
 
+@contextmanager
+def opened(path):
+    """A video to read, or one plain sentence about why it can't be read."""
+    if not os.path.exists(path):
+        raise SystemExit(f"{path}: no such file")
+    try:
+        with av.open(path) as c:
+            if not c.streams.video:
+                raise SystemExit(f"{path}: there is no picture in this file")
+            yield c
+    except av.FFmpegError:
+        raise SystemExit(f"{path}: this video can't be read. It is damaged or not a video; copy it from the phone again.") from None
+
+
+def load(path):
+    if not os.path.exists(path):
+        raise SystemExit(f"{path}: no such file")
+    try:
+        return json.load(open(path))
+    except ValueError as e:
+        raise SystemExit(f"{path}: not valid JSON ({e})") from None
+
+
+def session(folder):
+    """session.json, checked: call.py and click.py can't do anything without the measured points."""
+    if not os.path.isdir(folder):
+        raise SystemExit(f"{folder}: no such folder")
+    path = f"{folder}/session.json"
+    s = load(path)
+    points = s.get("points_mm") if isinstance(s, dict) else None
+    if not isinstance(points, dict) or len(points) < 4:
+        raise SystemExit(f"{path}: needs points_mm with at least 4 measured points. See docs/filming.md.")
+    for name, p in points.items():
+        if not isinstance(p, list) or len(p) not in (2, 3) or not all(type(v) in (int, float) and np.isfinite(v) for v in p):
+            raise SystemExit(f"{path}: point {name} must be two numbers in millimeters, like [1200, -350]")
+    return s
+
+
 def frames(path, fps=None):
     """Yield (seconds, BGR frame). fps overrides the file's timestamps (slow motion saved as a slowed-down file)."""
-    with av.open(path) as c:
+    with opened(path) as c:
         c.streams.video[0].thread_type = "AUTO"
         for i, f in enumerate(c.decode(video=0)):
             yield (i / fps if fps else float(f.pts * f.time_base)), f.to_ndarray(format="bgr24")
@@ -35,7 +74,7 @@ def lens(path, want=40):
     """Lens from a clip of the ChArUco board. Returns K9, its standard deviations, reprojection RMS (px), size."""
     det = cv2.aruco.CharucoDetector(BOARD)
     views, size = [], None
-    with av.open(path) as c:
+    with opened(path) as c:
         n = c.streams.video[0].frames or 600
     for i, (_, img) in enumerate(frames(path)):
         if i % max(1, n // 80):
@@ -71,7 +110,7 @@ def load_lens(stem):
     """Use <cam>_lens.json if it is newer than the lens clip, else calibrate and save it."""
     js, clip = f"{stem}_lens.json", find_clip(f"{stem}_lens")
     if os.path.exists(js) and (not clip or os.path.getmtime(js) >= os.path.getmtime(clip)):
-        return json.load(open(js))
+        return load(js)
     if not clip:
         raise SystemExit(f"{stem}: no lens clip ({os.path.basename(stem)}_lens.mp4/.mov) and no saved lens json")
     out = lens(clip)
@@ -104,7 +143,7 @@ def ground_points(bg, k, stem, names):
         x = a + m * (cc - a)
         found[str(i)] = project(k, np.zeros(3), np.zeros(3), np.array([[*x, 1.0]]))[0]
     if os.path.exists(f"{stem}_points.json"):
-        found.update({n: np.array(v, float) for n, v in json.load(open(f"{stem}_points.json")).items() if n in names})
+        found.update({n: np.array(v, float) for n, v in load(f"{stem}_points.json").items() if n in names})
     return found
 
 
@@ -121,16 +160,19 @@ def pose(k, world, pix):
 
 def scan(path, fps):
     """First pass: the empty-scene background, per-frame brightness, frame times."""
-    with av.open(path) as c:
-        n = c.streams.video[0].frames or 1000
+    with opened(path) as c:
+        listed = c.streams.video[0].frames
+        n = listed or 1000
     keep, ts, small = [], [], []
-    with av.open(path) as c:
+    with opened(path) as c:
         c.streams.video[0].thread_type = "AUTO"
         for i, f in enumerate(c.decode(video=0)):
             ts.append(i / fps if fps else float(f.pts * f.time_base))
             small.append(f.reformat(width=80, height=80, format="gray").to_ndarray().astype(np.float32))
             if i % max(1, n // 25) == 0:
                 keep.append(f.to_ndarray(format="bgr24"))
+    if len(ts) < max(2, .9 * listed):
+        raise SystemExit(f"{path}: this video is damaged. It lists {listed} frames and only {len(ts)} can be read; copy it from the phone again.")
     bg = np.empty_like(keep[0])
     for y in range(0, len(bg), 120):      # in strips, to stay in cache and memory
         bg[y:y + 120] = np.median(np.stack([k[y:y + 120] for k in keep]), 0)
@@ -155,7 +197,7 @@ def flash_time(ts, small):
 
 def clap_time(path):
     """Time of the loudest sharp sound: first moment it passes a quarter of its peak."""
-    with av.open(path) as c:
+    with opened(path) as c:
         if not c.streams.audio:
             return None
         rate, t0, parts = c.streams.audio[0].rate, None, []

@@ -2,6 +2,7 @@
 import { fromCorners, toPicture, LINES, WIDE, SINGLE, L } from "./court.js";
 import { poseAt, margin, readRally } from "./rally.js";
 import { readClip, hire, event, LIMIT } from "./reader.js";
+import { cutOff } from "./whole.js";
 import { makeScene } from "./scene.js";
 
 const $ = (id) => document.getElementById(id), root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -130,7 +131,9 @@ async function open(next) {
 async function take(file) {
   if (!file) return;
   $("rally").scrollIntoView({ behavior: still ? "auto" : "smooth" });
-  if (!/^video\//.test(file.type) && !/\.(mp4|mov|m4v|webm|mkv)$/i.test(file.name)) { stop(); endFix(); if (clip && !clip.sample) URL.revokeObjectURL(clip.url); clip = read = null; video.removeAttribute("src"); show(); oops("Not a video.", "Choose an MP4, MOV or WebM clip.", "another", "sample"); return; }
+  const refuse = (...why) => { stop(); endFix(); if (clip && !clip.sample) URL.revokeObjectURL(clip.url); clip = read = null; video.removeAttribute("src"); show(); oops(...why, "another", "sample"); };
+  if (!/^video\//.test(file.type) && !/\.(mp4|mov|m4v|webm|mkv)$/i.test(file.name)) { refuse("Not a video.", "Choose an MP4, MOV or WebM clip."); return; }
+  if (await cutOff(file).catch(() => false)) { refuse("It’s damaged.", "The end of this file is missing. Copy or download it again."); return; }
   if (!await open({ name: file.name, url: URL.createObjectURL(file) })) return;
   if (video.duration > LIMIT + 1) { say(`Drag the ball to a rally. It reads ${LIMIT} seconds.`); offer("go", "another"); } else analyze(0);
 }

@@ -140,6 +140,13 @@ program's own idea of where the court is, so a mistake in finding the court woul
 The first page explained itself at length: four numbered steps, a list of limits, two panes side by side. The new one
 asks a question, drops a ball on a line, and answers. Everything it used to explain is in the README.
 
+### Half a file
+
+A tester gave the page a clip that had stopped copying halfway. It worked on it for 52 seconds, found one bounce, and
+never said anything was wrong. A video file lists its own length near the start, so the page now compares that with what
+is really there, and says "It's damaged" in about a tenth of a second. The Python program got the same treatment: a missing
+folder, a broken settings file or a damaged video now gets one plain sentence.
+
 ## What it taught
 
 - **Solve for everything at once.** Finding the cameras, then the clocks, then the ball lets each step inherit the last
