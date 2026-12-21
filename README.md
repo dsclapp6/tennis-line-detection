@@ -132,9 +132,9 @@ Nobody measured where these balls really landed.
 - **Filming:** from behind a baseline, high enough to see the whole court. Side views and courtside close-ups usually fail.
 - It misses balls that are blurred, hidden behind a player, or smaller than about 3 pixels.
 - Serves are judged against the whole court, not the service box.
-- It reads 20 seconds at a time. The clip is read on the visitor's device and is never uploaded.
+- It reads 20 seconds at a time.
 - A clip that was cut off while copying is refused at once. Damage in the middle of a complete file isn't noticed.
-- The first bounce on the page and the guessing game are drawn, not filmed. The sample rally is real.
+- The first bounce on the page and the guessing game are drawn, not filmed. The sample rally is real, and it ends with a ball called out by 86 cm, plus or minus 21.
 
 `web/` is the finished site, with no build step. `node single/score.mjs` scores its code on labeled matches.
 
