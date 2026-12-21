@@ -24,7 +24,7 @@ MARK_SD = .15   # the mark's size comes from a formula nobody here has measured:
 
 def observe(folder):
     """All the pixel work. Per camera: lens, marker pixels, ball track, flash time, clap time."""
-    s = json.load(open(f"{folder}/session.json"))
+    s = vision.session(folder)
     names = sorted({os.path.splitext(f)[0] for f in os.listdir(folder)
                     if re.fullmatch(r"(?!replay|\.).+(?<!_lens)\.(mp4|mov|m4v)", f, re.I)})
     if len(names) < 2:

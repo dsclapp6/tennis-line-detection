@@ -133,6 +133,7 @@ Nobody measured where these balls really landed.
 - It misses balls that are blurred, hidden behind a player, or smaller than about 3 pixels.
 - Serves are judged against the whole court, not the service box.
 - It reads 20 seconds at a time. The clip is read on the visitor's device and is never uploaded.
+- A clip that was cut off while copying is refused at once. Damage in the middle of a complete file isn't noticed.
 - The first bounce on the page and the guessing game are drawn, not filmed. The sample rally is real.
 
 `web/` is the finished site, with no build step. `node single/score.mjs` scores its code on labeled matches.
