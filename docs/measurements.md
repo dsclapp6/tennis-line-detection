@@ -63,3 +63,22 @@ Triangulation uses the true path with 0.3 px of noise added, at the 934 moments 
 | OpenCV `triangulatePoints`, 2 views (all it supports) | 0.99 | 2.11 |
 | ours, 2 views | 0.99 | 2.11 |
 | **ours, 3 views** | 0.79 | 1.69 |
+
+## One camera, on the website
+
+The website's own JavaScript was run on labeled broadcast clips from the TrackNet tennis set (`node single/score.mjs`).
+It was tuned on games 1 to 5 and scored once, with nothing changed afterwards, on games 6 to 10:
+
+| | tuning clips (52) | unseen clips (43) |
+|---|---|---|
+| bounces found | 220 of 260 | 219 of 263 |
+| bounces reported that weren't there | 10 | 6 |
+| landing spot, median distance from the hand mark | 0.12 to 0.28 m | 0.10 m |
+| hand mark inside the stated range | 91 to 97% | 99% |
+| frames showing the ball where it was found | 89 to 90% | 90% |
+
+The hand marks are pixel clicks put on the court with the program's own court fit, so an error in the court is shared and
+does not show here. The court finder was checked separately on 150 development pictures: median 1.62 px, 93.3% within 5 px.
+
+**JavaScript against Python, same input:** court within 0.04 px on 10 pictures, ball candidates within 0.45 px, the
+network's scores identical, and no disagreement on 39 bounce decisions.

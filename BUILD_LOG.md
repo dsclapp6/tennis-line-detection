@@ -100,6 +100,46 @@ The first replay used a ready-made stadium photo as its background. Look closely
 replay now stands on a fenced public court, and it opens by showing the idea: three cameras, three lines of sight,
 meeting at the ball.
 
+## One ordinary video
+
+Three cameras and printed markers are a lot to ask. Most people have one clip, filmed from behind the court. So the
+second half of this project is a [web page](https://tennissim.darioushclapp.com) that calls the bounces in a clip like
+that, and runs entirely in the browser.
+
+With one camera there is no second line of sight. Two other facts fill the gap. Every tennis court has the same
+measurements, so the painted lines show where the camera stands. And a ball in the air can only fall one way, so the
+shape of its path shows how far away it is.
+
+It is far less exact. Three cameras give millimeters. One broadcast-style clip gives centimeters on the near side, and
+sometimes more than a meter on the far side, where the ball is only a few pixels wide.
+
+### The first version saw ghosts and missed balls
+
+A small neural network scores everything in the picture that could be a ball. A second step joins the best guesses into
+one path. On real matches the network ranked the true ball first about nine times in ten, and the second step kept
+throwing it away for moving too freely. Now the network's opinion counts for more. Together with the next fix, that raised the
+bounces found on the practice clips from 146 of 260 to 220.
+
+### Hits looked like bounces
+
+A player near the camera hits the ball, the path turns sharply, and in the picture that looks just like a bounce. The
+fix was a rule of the game, not better math: between two bounces, someone has to hit the ball back the other way. The
+page now keeps the set of bounces that could all happen in one rally.
+
+### The margin was too small
+
+Measured against hand-marked matches, the real error was about twice what the first margins said. They are now almost
+twice as wide, set on the practice matches and then checked on matches the program had never seen.
+
+The program was tuned on five matches and scored once on five it had never seen. It found 219 of 263 bounces there,
+reported 6 that weren't, and put the typical landing spot 10 cm from where a person had marked it. That mark is a click on the video, placed with the
+program's own idea of where the court is, so a mistake in finding the court would not show up in the 10 cm.
+
+### The page was about the program
+
+The first page explained itself at length: four numbered steps, a list of limits, two panes side by side. The new one
+asks a question, drops a ball on a line, and answers. Everything it used to explain is in the README.
+
 ## What it taught
 
 - **Solve for everything at once.** Finding the cameras, then the clocks, then the ball lets each step inherit the last
@@ -112,5 +152,5 @@ meeting at the ball.
 
 ## What's next
 
-- Real tennis footage from a single camera, the kind people already have. (still open)
-- A web page where anyone can drop in a clip. (still open)
+- Three real cameras on a real court. (still open)
+- Service boxes, so that serves are judged by the right lines. (still open)

@@ -85,6 +85,36 @@ On 100 simulated bounces, from slow shots to fast serves, there were no wrong ca
 
 [More measurements](docs/measurements.md): two cameras against three, a wrong mark size, and our parts against OpenCV's.
 
+## The website
+
+[tennissim.darioushclapp.com](https://tennissim.darioushclapp.com) does this with **one ordinary clip**, filmed from
+behind the court, in the browser. The painted lines give the camera's position, a small neural network finds the ball,
+and gravity turns its path into 3D. One camera is far less exact than three, so the distances come in centimeters, and
+each has its own plus or minus.
+
+It was tuned on clips from five broadcast matches, then scored once on 43 clips from five other matches, against hand
+marks:
+
+| on 43 unseen clips | |
+|---|---|
+| bounces found | 219 of 263 (83%) |
+| bounces reported that weren't there | 6 |
+| landing spot, typical (median) distance from the hand mark | 10 cm |
+| 95% of distances under | 31 cm |
+| hand mark inside the stated range | 99% |
+
+The hand marks are clicks on a video frame, and they were put on the court with the program's own court fit. So these
+distances leave out any error in finding the court, which was checked separately: a median of 1.6 pixels on 150 pictures.
+Nobody measured where these balls really landed.
+
+- **Filming:** from behind a baseline, high enough to see the whole court. Side views and courtside close-ups usually fail.
+- It misses balls that are blurred, hidden behind a player, or smaller than about 3 pixels.
+- Serves are judged against the whole court, not the service box.
+- It reads 20 seconds at a time. The clip is read on the visitor's device and is never uploaded.
+- The first bounce on the page and the guessing game are drawn, not filmed. The sample rally is real.
+
+`web/` is the finished site, with no build step. `node single/score.mjs` scores its code on labeled matches.
+
 ## The story
 
 The program's first error bars were confidently wrong, and the cause was half a pixel: [read the build log](BUILD_LOG.md).
@@ -99,6 +129,11 @@ of error, the call, the simulator and the replay.
 [PyAV](https://pyav.basswood-io.com) (BSD) reads and writes video. [pygfx](https://pygfx.org) (BSD) draws the 3D models.
 [Pillow](https://python-pillow.org) (MIT-CMU) and [Matplotlib](https://matplotlib.org) (BSD-style) draw text and the
 printable sheets.
+
+**Website:** [three.js](https://threejs.org) (MIT) draws the 3D. The fonts are Unbounded and Archivo (OFL). The sample rally is cut from
+[Bella Cup 2019](https://commons.wikimedia.org/wiki/File:KOVINIC_-_PIGOSSI_vs_FALKOWSKA_-_KUBKA_-_Bella_Cup_2019_-_Quarterfinal_Double.webm)
+by KPSPORT.PL (CC BY 3.0, shortened and made smaller). The court finding, ball network, tracking and calls are built here.
+The network was trained on labeled frames from two public research sets, TrackNet and RacketVision, which are not included.
 
 **3D models:** ball by Tentrox and net by RS (both CC BY 4.0, adapted); surroundings and asphalt from Poly Haven (CC0).
 [Details and changes](assets/CREDITS.md).

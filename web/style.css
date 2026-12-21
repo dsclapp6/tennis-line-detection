@@ -1,0 +1,95 @@
+@font-face { font-family: Unbounded; src: url(unbounded.woff2) format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: Archivo; src: url(archivo.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --ground: #1d1f19; --line: #f4f5ec; --soft: #bcc0b0; --optic: #d8f032; --big: 800 1em/1 Unbounded, system-ui, sans-serif; --side: clamp(20px, 5vw, 80px); color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--ground); }
+body { margin: 0; color: var(--line); font: 400 19px/1.45 Archivo, system-ui, sans-serif; overflow-x: hidden; }
+h1, h2 { font: var(--big); letter-spacing: -.035em; margin: 0; }
+h1 { font-size: clamp(44px, 8.6vw, 150px); }
+p { margin: 0; }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+a:hover { color: var(--optic); }
+:focus-visible { outline: 3px solid var(--optic); outline-offset: 4px; }
+#word:focus { outline: 0; }
+
+#court { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; }
+/* until the court has loaded, or without WebGL: the same line, painted flat */
+.plain body::before, .across body::before { content: ""; position: fixed; inset: 0; z-index: -2; background: linear-gradient(to top left, transparent calc(50% - 12px), var(--line) calc(50% - 11px) calc(50% + 11px), transparent calc(50% + 12px)); }
+.plain #court { visibility: hidden; }
+
+.row { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center; }
+button, .main span { font: 600 18px/1.2 Archivo, system-ui, sans-serif; color: var(--line); background: none; border: 0; border-radius: 0; padding: 14px 0; min-height: 52px; cursor: pointer; display: inline-block; text-decoration: underline 2px; text-underline-offset: 6px; transition: background .15s, color .15s; }
+button:hover { color: var(--optic); }
+button.main, .main span { background: var(--optic); color: var(--ground); padding: 14px 22px; text-decoration: none; }
+button.main:hover, .main:hover span { background: var(--line); color: var(--ground); }
+button:disabled { opacity: .5; pointer-events: none; }
+.main input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.main input:focus-visible + span { outline: 3px solid var(--line); outline-offset: 4px; }
+
+#hero { min-height: 100svh; padding: clamp(28px, 6vh, 72px) var(--side); position: relative; }
+#hero p { font-size: clamp(20px, 1.7vw, 26px); margin: 22px 0 28px; text-wrap: balance; }
+
+#rally { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 4vh 0; background: var(--ground); }
+#stage { position: relative; width: 100%; max-height: 70svh; aspect-ratio: 16 / 9; overflow: hidden; }
+#stage video { position: absolute; }
+#stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#oops { position: absolute; inset: 0; background: var(--ground); display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 0 var(--side); }
+#oops h2 { font-size: clamp(32px, 6vw, 92px); }
+#oops p { font-size: clamp(19px, 1.7vw, 26px); max-width: 36ch; text-wrap: balance; }
+.dot { display: none; position: absolute; width: 48px; height: 48px; min-height: 0; margin: -24px 0 0 -24px; padding: 0; border: 0; border-radius: 50%; touch-action: none; cursor: move; background: radial-gradient(circle, var(--optic) 0 8px, var(--ground) 8.5px 11px, transparent 11.5px); }
+.dot:hover { background: radial-gradient(circle, var(--line) 0 10px, var(--ground) 10.5px 13px, transparent 13.5px); }
+.fixing .dot { display: block; }
+
+/* the white line carries on as the rally's timeline, with the ball on it */
+#line { position: relative; --ball: 34px; padding: 0 var(--side); background: linear-gradient(var(--line) 0 0) 0 12px / 100% 10px no-repeat; min-height: 34px; }
+#seek { display: block; width: 100%; height: var(--ball); margin: 0; background: none; appearance: none; cursor: grab; touch-action: pan-y; }
+#seek::-webkit-slider-runnable-track { height: var(--ball); background: none; }
+#seek::-webkit-slider-thumb { appearance: none; width: var(--ball); height: var(--ball); border: 0; border-radius: 50%; background: var(--optic) url(ball.svg) center / cover; box-shadow: 0 0 0 5px var(--ground); }
+#seek::-moz-range-track { height: var(--ball); background: none; }
+#seek::-moz-range-thumb { width: var(--ball); height: var(--ball); border: 0; border-radius: 50%; background: var(--optic) url(ball.svg) center / cover; box-shadow: 0 0 0 5px var(--ground); }
+#seek:focus-visible { outline: 0; } #seek:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 5px var(--ground), 0 0 0 8px var(--optic); } #seek:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 5px var(--ground), 0 0 0 8px var(--optic); }
+#bounces { list-style: none; margin: 0; padding: 0; position: relative; height: 70px; }
+#bounces:empty { display: none; }
+#bounces li { position: absolute; top: 0; }
+#bounces button { border: 0; text-decoration: none; padding: 22px 8px 4px; min-width: 52px; min-height: 60px; margin-left: -26px; background: linear-gradient(var(--line) 0 0) center top / 6px 16px no-repeat; font: 800 21px/1.2 Unbounded, system-ui, sans-serif; color: var(--line); white-space: nowrap; }
+#bounces button:hover, #bounces .in { color: var(--optic); }
+#bounces .low button { padding-top: 50px; background-size: 6px 44px; }
+#rally > .row { padding: 0 var(--side); }
+#status { flex: 1 1 260px; font-size: clamp(20px, 1.7vw, 26px); }
+#lines { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 8px; } #lines input { width: 22px; height: 22px; accent-color: var(--optic); }
+
+footer { display: flex; flex-wrap: wrap; gap: 8px 32px; padding: 28px var(--side); background: var(--ground); position: relative; }
+footer a { padding: 10px 0; }
+
+/* the call */
+.calling { overflow: hidden; }
+.calling #page, .calling #foot { visibility: hidden; }
+#call { position: fixed; inset: 0; z-index: 3; padding: clamp(28px, 6vh, 72px) var(--side); display: flex; flex-direction: column; gap: 18px; touch-action: none; cursor: grab; }
+#word { white-space: pre-line; line-height: .92; transform-origin: 0 0; }
+#by { font-size: clamp(22px, 2.6vw, 40px); font-weight: 500; line-height: 1.25; min-height: 1.25em; text-shadow: 0 0 12px var(--ground), 0 0 3px var(--ground); }
+#call .row { margin-top: auto; }
+#call .row button:not(.main) { text-shadow: 0 0 3px var(--ground), 0 0 3px var(--ground), 0 0 4px var(--ground), 0 0 5px var(--ground), 0 0 6px var(--ground); }
+#flat { flex: 1; min-height: 0; } #flat:empty { display: none; } #flat svg { width: 100%; height: 100%; }
+
+#flood { position: fixed; inset: 0; z-index: 4; display: none; place-items: center; pointer-events: none; color: var(--ground); text-align: center; white-space: pre-line; }
+#flood b { font: var(--big); letter-spacing: -.045em; line-height: .88; }
+[data-call=IN] { --ink: var(--optic); } [data-call=OUT] { --ink: var(--line); } [data-call="TOO CLOSE"] { --ink: #a9ad9e; }
+#flood { background: var(--ink); } #word { color: var(--ink, var(--line)); }
+
+#drop { position: fixed; inset: 0; z-index: 5; display: none; place-items: center; background: var(--optic); color: var(--ground); font: var(--big); font-size: clamp(36px, 8vw, 130px); text-align: center; padding: var(--side); }
+.drop #drop { display: grid; }
+
+/* About, and the page that isn't there */
+.text { max-width: 780px; padding: clamp(28px, 6vh, 72px) var(--side); margin: 0; }
+.text h1 { font-size: clamp(40px, 6vw, 84px); margin-bottom: 36px; }
+.text p { margin-bottom: 20px; text-wrap: pretty; }
+.text .figure { font: 800 clamp(22px, 3vw, 34px)/1.25 Unbounded, system-ui, sans-serif; letter-spacing: -.02em; color: var(--optic); margin: 32px 0; }
+.text .credits { color: var(--soft); font-size: 17px; }
+
+@media (max-width: 600px) { #hero .row { gap: 10px 24px; } button.main, .main span { padding: 14px 18px; } #rally { gap: 20px; } #stage { max-height: 62svh; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* the same line and ball, standing still */
+.across { background: var(--ground) url(ball.svg) 72% 78vh / clamp(56px, 8vw, 120px) no-repeat fixed; }
+@media (min-width: 1100px) { .about { background: url(ball.svg) 78% 62vh / 120px no-repeat fixed, linear-gradient(100deg, transparent calc(76% - 14px), var(--line) calc(76% - 13px) calc(76% + 13px), transparent calc(76% + 14px)) fixed var(--ground); } }
+.about footer { background: none; }

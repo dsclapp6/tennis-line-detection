@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In or out?</title>
+<meta name="description" content="Drop in a tennis clip and get the call.">
+<meta name="theme-color" content="#1d1f19">
+<meta property="og:title" content="In or out?">
+<meta property="og:description" content="Drop in a tennis clip and get the call.">
+<meta property="og:image" content="https://tennissim.darioushclapp.com/card.jpg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="court" aria-hidden="true"></canvas>
+
+<main id="page">
+<section id="hero">
+  <h1>In or out?</h1>
+  <p>Drop in a tennis clip and get the call.</p>
+  <div class="row">
+    <label class="main"><input type="file" id="pick" accept="video/*,.mp4,.mov,.m4v,.webm"><span>Choose a clip</span></label>
+    <button type="button" id="game">You call it</button>
+  </div>
+</section>
+
+<section id="rally" aria-label="The rally">
+  <div id="stage">
+    <video id="video" muted playsinline preload="auto" aria-label="The clip, with the court, ball and bounces marked"></video>
+    <canvas id="over" aria-hidden="true"></canvas>
+    <button type="button" class="dot" id="c0" aria-label="Near left corner of the court"></button>
+    <button type="button" class="dot" id="c1" aria-label="Near right corner of the court"></button>
+    <button type="button" class="dot" id="c2" aria-label="Far right corner of the court"></button>
+    <button type="button" class="dot" id="c3" aria-label="Far left corner of the court"></button>
+    <div id="oops" hidden><h2></h2><p></p></div>
+  </div>
+  <div id="line">
+    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Place in the rally">
+    <ol id="bounces" aria-label="Calls"></ol>
+  </div>
+  <div class="row">
+    <p id="status" role="status">Drag the ball. Tap a call.</p>
+    <button type="button" id="go" class="main" hidden>Read from here</button>
+    <button type="button" id="stop" hidden>Stop</button>
+    <button type="button" id="play">Play</button>
+    <label id="lines" hidden><input type="checkbox" id="singles"> Singles lines</label>
+    <button type="button" id="fix" hidden>Fix the court</button>
+    <button type="button" id="fixok" class="main" hidden>Use these corners</button>
+    <button type="button" id="fixno" hidden>Cancel</button>
+    <button type="button" id="another" hidden>Another clip</button>
+    <button type="button" id="sample" hidden>See the sample</button>
+  </div>
+</section>
+</main>
+
+<footer id="foot"><a href="https://github.com/dsclapp6/tennis-line-detection">GitHub</a> <a href="about.html">About</a> <a href="https://darioushclapp.com">darioushclapp.com</a></footer>
+
+<section id="call" role="dialog" aria-modal="true" aria-labelledby="word" hidden>
+  <h2 id="word" tabindex="-1"></h2>
+  <p id="by" role="status"></p>
+  <div id="flat"></div>
+  <div class="row" id="answers"></div>
+</section>
+<div id="flood" aria-hidden="true"><b></b></div>
+<div id="drop" aria-hidden="true">Drop it on the line</div>
+<noscript><p>This page needs JavaScript.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
