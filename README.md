@@ -50,6 +50,8 @@ python3.13 -m venv .venv
 ```
 
 The last command prints the call and writes `replay.mp4`, `replay.png` and `report.json` into `clips/demo`.
+On a Mac, OpenCV and PyAV each bring their own copy of the same video library, so the first lines may be `objc` warnings about
+duplicate classes. They have caused no trouble in any test here.
 
 | command | what it does |
 |---|---|

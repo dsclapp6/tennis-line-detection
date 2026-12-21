@@ -130,6 +130,7 @@ async function open(next) {
 
 async function take(file) {
   if (!file) return;
+  waiting = false;
   $("rally").scrollIntoView({ behavior: still ? "auto" : "smooth" });
   const refuse = (...why) => { stop(); endFix(); if (clip && !clip.sample) URL.revokeObjectURL(clip.url); clip = read = null; video.removeAttribute("src"); show(); oops(...why, "another", "sample"); };
   if (!/^video\//.test(file.type) && !/\.(mp4|mov|m4v|webm|mkv)$/i.test(file.name)) { refuse("Not a video.", "Choose an MP4, MOV or WebM clip."); return; }
@@ -299,4 +300,6 @@ new IntersectionObserver(([e]) => { near = e.isIntersecting; if (!clip?.sample |
 export const seen = () => { const { w, h, from, to, frames, t, uv, poses, colors } = read, r = (v, n = 1) => Math.round(v * 10 ** n) / 10 ** n; return JSON.stringify({ w, h, from: r(from, 3), to: r(to, 3), frames, t: t.map((v) => r(v, 4)), uv: uv.map((p) => p.map((v) => r(v, 2))), poses: poses.map((p) => ({ t: r(p.t, 3), H: [...p.H], k: p.k, score: r(p.score, 3) })), colors }); };
 
 try { scene = makeScene($("court"), { still }); } catch (e) { console.warn(e); root.classList.add("plain"); }
-requestAnimationFrame(beat); begin(); sample();
+let waiting = true;                                                // the sample is the heaviest file, so it comes after the opening or at the first scroll
+const early = () => { if (waiting) { waiting = false; sample(); } };
+requestAnimationFrame(beat); addEventListener("scroll", early, { once: true, passive: true }); begin().finally(early);

@@ -79,6 +79,9 @@ def main():
     err = r["margin_mm"] - truth["margin_mm"]
     check("bounce: distance-to-line error", abs(err), 5, "mm")
     check("bounce: error in units of its own error bar", abs(err) / r["sd_mm"], 3, "sd")
+    # one bounce can't show that a range is too narrow, so hold it to the one bench.py's 100 bounces were scored with
+    check(f"bounce: stated range +/- {call.SURE * r['sd_mm']:.1f} mm, against 10", abs(call.SURE * r["sd_mm"] - 10), 2, "mm")
+    check("bounce: width of the mark, error", abs(np.ptp(r["mark_x_mm"]) - np.ptp(truth["mark_x_mm"])), 5, "mm")
 
     # same pixels, line moved: shifting every measured marker by dy moves the line by -dy
     def moved(dy):

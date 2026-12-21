@@ -1,7 +1,7 @@
-// Quick check of the two rules that are easy to break. Run: node single/check.mjs
+// Quick check of the rules that are easy to break, and of the sample's calls. Run: node single/check.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { possible } from "../web/rally.js";
+import { possible, readRally, margin } from "../web/rally.js";
 import { meet } from "./score.mjs";
 import { cutOff } from "../web/whole.js";
 
@@ -29,4 +29,10 @@ assert.equal(await cut(box("ftyp", 16), box("mdat", 40)), true, "a recording tha
 assert.equal(await cut(box("ftyp", 16), box("moov", 20), box("mdat", 40, 0)), false, "'to the end of the file'");
 assert.deepEqual([await cut(...webm(0x40, 100)), await cut(...webm(0x40, 101)), await cut(...webm(0x01, 255, 255, 255, 255, 255, 255, 255))], [false, true, false], "WebM");
 assert.equal(await cut("hello, this is a text file"), false);
+
+// the sample's saved court and ball still give the calls the README states
+const seen = JSON.parse(fs.readFileSync(new URL("../web/sample.json", import.meta.url)));
+const calls = readRally(seen.t, seen.uv, seen.poses, seen.w, seen.h).bounces.map((b) => margin(b, true));
+assert.deepEqual(calls.map((c) => c.call), ["IN", "OUT"]);
+assert.deepEqual([calls[1].gap, calls[1].error].map((m) => Math.round(m * 100)), [-86, 21], "the last ball, in centimeters");
 console.log("ok");
