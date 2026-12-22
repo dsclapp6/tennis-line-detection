@@ -13,10 +13,22 @@ let i = 0, phase = "watch", world, turn = 0;
 
 try { world = makeScene($("space"), data); } catch { $("nospace").hidden = false; }
 
+// No stepping through the clip before the first call. This has to be listening before the player is.
+addEventListener("keydown", (e) => { if (phase === "watch" && [" ", "ArrowLeft", "ArrowRight"].includes(e.key)) e.stopImmediatePropagation(); });
+
 const player = makePlayer({ video, controls: $("controls"), fps: 50, draw });
 // The clips run in real time, so the speeds worth having here are slower than the usual three.
 [[0.1, "0.1×"], [0.25, "0.25×"], [1, "1×"]].forEach(([r, t], n) => { const b = $("controls").querySelectorAll("[data-rate]")[n]; b.dataset.rate = r; b.textContent = t; });
+// Loop only while playing: Chrome would otherwise jump to the start when stepping past the last frame.
+video.addEventListener("play", () => { video.loop = phase !== "watch"; });
+video.addEventListener("pause", () => { video.loop = false; });
 const bar = $("controls").querySelector("input");
+$("controls").querySelector(".play").insertAdjacentHTML("afterend", '<button class="btn" type="button" id="landing">Landing</button>');
+// Stop in the middle of the time on the ground. Half a frame is added because a frame shows the middle of its slice of time.
+const land = () => { video.pause(); player.seek((data.bounces[i].flight[0] + data.onGround / 2 + 0.5) / 50); };
+$("landing").onclick = land;
+const phone = matchMedia("(max-width: 40rem)");
+const see = (id, block = "nearest") => $(id).scrollIntoView({ block, behavior: "instant" });
 
 function ring(x, y, r, width) {
   ink.lineWidth = width;
@@ -35,28 +47,65 @@ function draw(t) {
     if (watch) { x = Math.min(1, Math.max(0, x)); y = Math.min(1, Math.max(0, y)); } // still out of the picture: show where it comes in
     ring(x * wide, y * high, Math.max(r * wide * (watch ? 1.5 : 1.3), 13), watch ? 3 : 1.5);
   } else ring(wide / 2, high / 2, (b.patch_radius_mm / b.view) * (wide / 2), 2);
-  if (phase === "watch") return;
+  if (phase === "watch") return measure(b);
   // A film frame shows the middle of its own slice of time; between frames the 3D ball keeps moving.
   world?.draw(t * b.fps - 0.5, calm.matches);
+  measure(b);
 }
 
 const mm = (v) => Math.round(Math.abs(v));
+
+// The answer drawn on the court: from the edge of the line to the edge of the contact patch, and the error around it.
+function measure(b) {
+  const pen = $("size").getContext("2d"), wide = $("size").clientWidth, high = $("size").clientHeight, dpr = Math.min(devicePixelRatio, 2);
+  if ($("size").width !== Math.round(wide * dpr) || $("size").height !== Math.round(high * dpr)) { $("size").width = Math.round(wide * dpr); $("size").height = Math.round(high * dpr); }
+  pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pen.clearRect(0, 0, wide, high);
+  if (phase !== "answer" || !world) return;
+  const y0 = b.contact[1], side = y0 > (b.tape[0] + b.tape[1]) / 2 ? 1 : -1, E = data.error_mm / 1000;
+  const from = (side > 0 ? Math.max(...b.tape) : Math.min(...b.tape)) - y0, to = from + (side * b.gap_mm) / 1000, out = (0.42 * b.view) / 1000;
+  const path = (points, close) => { pen.beginPath(); points.forEach((p, n) => pen[n ? "lineTo" : "moveTo"](...world.spot(...p))); if (close) pen.closePath(); };
+  const line = (points, close) => { path(points, close); for (const [w, c] of [[5, "rgb(255 255 255 / 0.85)"], [2, "#111314"]]) { pen.lineWidth = w; pen.strokeStyle = c; pen.stroke(); } };
+  path([[-out, to - E], [out, to - E], [out, to + E], [-out, to + E]], true);
+  pen.fillStyle = "rgb(255 255 255 / 0.45)"; pen.fill();
+  const r = b.patch_radius_mm / 1000;
+  path(Array.from({ length: 60 }, (_, n) => [r * Math.cos(n * Math.PI / 30), r * Math.sin(n * Math.PI / 30)]), true);
+  pen.fillStyle = "rgb(23 70 162 / 0.4)"; pen.fill();
+  pen.lineWidth = 2; pen.strokeStyle = "#1746a2"; pen.stroke();
+  const past = out * 1.06;
+  line([[-out, from], [past, from]]);
+  line([[0, to], [past, to]]);
+  line([[out, from], [out, to]]);
+  // A label sits just beyond a point, on the side away from the ball.
+  const label = (text, x, y) => {
+    const [px, py] = world.spot(x, y), [qx, qy] = world.spot(x * 1.1, y), far = Math.hypot(qx - px, qy - py) || 1, ux = (qx - px) / far, uy = (qy - py) / far;
+    pen.font = `700 ${wide < 450 ? 14 : 17}px Schibsted, sans-serif`;
+    const w = pen.measureText(text).width + 12, h = wide < 450 ? 22 : 27, push = Math.min(w / 2 / Math.max(Math.abs(ux), 1e-6), h / 2 / Math.max(Math.abs(uy), 1e-6)) + 6;
+    const cx = Math.min(wide - w / 2, Math.max(w / 2, px + ux * push)), cy = Math.min(high - h / 2, Math.max(h / 2, py + uy * push));
+    pen.fillStyle = "#fff"; pen.fillRect(cx - w / 2, cy - h / 2, w, h);
+    pen.fillStyle = "#111314"; pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillText(text, cx, cy + 1);
+  };
+  label(`${mm(b.gap_mm)} mm`, past, (from + to) / 2);
+  label(`± ${data.error_mm} mm`, -out, to);
+}
+
 const said = { touched: "it touched", missed: "it missed" };
+const fooled = { J: "The film is misleading because the ball is in the air each time it passes in front of the line." };
 function answer(b) {
-  const g = Math.sign(b.gap_mm) * mm(b.gap_mm), E = data.error_mm, give = `give or take ${E} mm`, side = (x) => `${mm(x)} mm ${x < 0 ? "onto" : "short of"} the line`;
-  const range = `The best estimate is ${side(g)}, ${give}. It landed between ${side(g - E)} and ${side(g + E)}.`;
+  const g = Math.sign(b.gap_mm) * mm(b.gap_mm), E = data.error_mm, side = (x) => `${mm(x)} mm ${x < 0 ? "onto" : "short of"} the line`;
+  const range = `The best estimate is ${side(g)}, give or take ${E} mm, so it landed between ${side(g - E)} and ${side(g + E)}. The distance runs from the edge of the line to the ${g < 0 ? "far" : "near"} side of the blue circle.`;
   return {
-    touched: ["It touched the line.", `The ball flattened onto the line by ${mm(g)} mm, ${give}.`],
+    touched: ["It touched the line.", `The ball reached ${mm(g)} mm over the line, give or take ${E} mm, measured from the edge of the line to the far side of the blue circle.`],
     "probably touched": ["Probably touched.", range],
     close: ["Too close to call.", range],
     "probably missed": ["Probably out.", range],
-    missed: ["It missed the line.", `The gap was ${mm(g)} mm, ${give}.`],
+    missed: ["It missed the line.", `The gap was ${mm(g)} mm, give or take ${E} mm, measured from the edge of the line to the near side of the blue circle.`],
   }[b.verdict];
 }
 function clay(b) {
-  if (b.verdict.startsWith("probably")) return "The circle is where the film puts the ball. The mark in the clay is too close to the tape to settle it.";
-  const at = `The circle is where the film puts the ball. The mark in the clay is centered ${mm(b.clay_mm)} mm from it, measured across the line`;
-  return b.clay_repeat_mm > data.error_mm / 2 ? `${at}, but the mark is faint and moves by ${mm(b.clay_repeat_mm)} mm when it is measured again.` : `${at}.`;
+  const at = "On the clay, the circle is where the film puts the ball.";
+  if (b.verdict.startsWith("probably")) return `${at} The mark in the clay is too close to the tape to settle it.`;
+  return `${at} The mark is centered ${mm(b.clay_mm)} mm from it${b.clay_repeat_mm > data.error_mm / 2 ? `, but it is faint and moves ${mm(b.clay_repeat_mm)} mm when remeasured` : ""}.`;
 }
 
 function picker() {
@@ -77,11 +126,11 @@ function show(p) {
   $("lefts").hidden = p !== "answer";
   $("again").hidden = p !== "look";
   $("answer").hidden = p !== "answer";
-  world?.limits(p === "answer");
+  world?.measure(p === "answer");
   if (p === "answer") {
     const [title, text] = answer(b), v = b.verdict, [one, two] = calls[i];
     $("verdict").textContent = title;
-    $("measured").textContent = text;
+    $("measured").textContent = b.id in fooled ? `${text} ${fooled[b.id]}` : text;
     $("yours").textContent = v in said ? `You were ${one === v ? "right" : "wrong"} at full speed and ${two === v ? "right" : "wrong"} after the replay.` : `You said ${said[one]}, then ${said[two]}.`;
     $("clay").textContent = clay(b);
     $("next").textContent = i + 1 < data.bounces.length ? "Next ball" : "Back to ball 1";
@@ -117,14 +166,13 @@ async function open(n) {
   try {
     await player.load(`clips/${data.bounces[n].id}-wide.mp4`, { fps: 50, play: false });
     if (mine !== turn) return;
-    video.loop = false;
     player.speed(1);
     $("wait").hidden = true;
     world?.load(data.bounces[n]).catch(trouble);
   } catch (e) { if (mine === turn) trouble(e); }
 }
 
-const watch = () => { video.currentTime = 0; video.play().catch(trouble); };
+const watch = () => { see("film"); video.currentTime = 0; video.play().catch(trouble); };
 $("watch").onclick = $("replay").onclick = watch;
 video.onended = () => { if (phase === "watch") { $("prompt").hidden = true; $("question").hidden = false; $("question").querySelector("button").focus({ preventScroll: true }); } };
 
@@ -134,18 +182,21 @@ document.querySelectorAll("[data-call]").forEach((b) => (b.onclick = async () =>
     picker();
     look("down");
     show("answer");
+    land();
+    if (phone.matches) see("right", "start");
     $("verdict").focus({ preventScroll: true });
     return;
   }
   const mine = turn;
   show("look");
   look("behind", true);
+  if (phone.matches) see("film", "start");
   try {
     if (!(await player.load(`clips/${data.bounces[i].id}-close.mp4`, { fps: 50 })) || mine !== turn) return;
-    video.loop = true;
     bar.step = 0.002; // ten stops per film frame: the ball is on the ground for less than one frame
-    player.speed(0.1);
-    player.seek((data.bounces[i].flight[0] - 6) / 50); // start just before the bounce
+    player.speed(0.25);
+    if (phase === "answer") land(); // called again before the clip was ready
+    else player.seek((data.bounces[i].flight[0] - 6) / 50); // start just before the bounce
   } catch (e) { trouble(e); }
 }));
 $("next").onclick = () => open((i + 1) % data.bounces.length);

@@ -248,6 +248,13 @@ The ring on the page left the ball near the ends of some clips. The fitted fligh
 bouncing. Each clip now stops short of the bounce before and the bounce after. That also makes the question clear, since
 only one landing is shown. Ball 5 was bouncing so low that its clip lasts a fifth of a second.
 
+### What a stranger could not find
+
+Someone who had never seen the page tried it. They hunted for the moment of contact with the slider, did not know what my two
+black circles meant, and thought 33 mm looked wrong. So there is a "Landing" button now, and the answer stops there. The
+circles are gone. A dimension line runs from the edge of the line to the edge of the flattened patch, with the 10 mm error as a
+light band. For a ball that touched, the number runs to the far side of the patch, which is why it is bigger than it looks at first.
+
 ### Tidying up
 
 The old page read a visitor's own clip in the browser and was about 10 cm off at best. That is no use for a close call, so

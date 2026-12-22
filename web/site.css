@@ -15,9 +15,11 @@
 
 .under { display: flex; align-items: center; gap: 1rem; border-bottom: 1px solid var(--line); }
 .under .controls { flex: 1; border: 0; }
-[data-phase=watch] .under { visibility: hidden; }
+[data-phase=watch] :is(.under, .call) { display: none; }
+#demo { padding-bottom: 2.5rem; }
+#size { pointer-events: none; }
 .controls .time { display: none; } /* every clip is under a second */
-.call { min-height: 5.5rem; padding-top: .75rem; }
+.call { padding-top: .75rem; }
 #answer { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; }
 #answer p { max-width: none; font-size: 1rem; line-height: 1.45; }
 #answer h2 { font-size: 1.375rem; margin-bottom: .2rem; }
@@ -29,9 +31,11 @@
   .under .controls { flex-basis: 100%; order: -1; padding-bottom: 0; }
 }
 @media (max-width: 40rem) {
-  .clips button, .clips img { width: 6.5rem; }
+  html { scroll-padding-top: 5.5rem; } /* the bar has two rows here */
+  .clips { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; }
+  .clips button { width: auto; font-size: .8125rem; align-content: start; }
+  .clips img { width: 100%; }
   .pair { grid-template-columns: 1fr; }
-  [data-phase=watch] .under { display: none; }
   .tabs button { padding: 0 .8rem; }
   #answer { display: grid; justify-items: start; }
   .ask { padding: 1rem; }

@@ -5,7 +5,7 @@ import * as THREE from "./vendor/three.module.min.js";
 export const VIEWS = { behind: [180, 9], side: [-90, 9], down: [-90, 89.9] }; // degrees around, degrees up
 const FAR = 0.4, SPAN = 0.6; // camera distance; width of the ground picture
 
-export function makeScene(canvas, { radius, gravity, onGround, error_mm }) {
+export function makeScene(canvas, { radius, gravity, onGround }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
@@ -41,20 +41,12 @@ export function makeScene(canvas, { radius, gravity, onGround, error_mm }) {
   ball.add(skin, new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seam, true), 300, 0.0011, 6, true), seamPaint));
   scene.add(ball);
 
-  const ring = (color, wide) => {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
-    m.wide = wide;
-    m.position.z = 0.0004;
-    scene.add(m);
-    return m;
-  };
   const patch = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: "#1746a2", transparent: true, opacity: 0.55, depthWrite: false }));
   patch.position.z = 0.0003;
   scene.add(patch);
-  const limits = [ring("#111314", 0.0007), ring("#111314", 0.0007)];
 
   const loader = new THREE.TextureLoader();
-  let bounce, aim = [...VIEWS.behind], at = [...aim], showLimits = false, turn = 0;
+  let bounce, aim = [...VIEWS.behind], at = [...aim], measuring = false, turn = 0;
 
   // Where the middle of the ball is at frame f, and how far the ball is pressed in.
   function where(f) {
@@ -86,15 +78,15 @@ export function makeScene(canvas, { radius, gravity, onGround, error_mm }) {
       sun.target.position.set(x, y, 0);
       sun.position.set(x - 2 * b.sun[0], y - 2 * b.sun[1], -2 * b.sun[2]);
       patch.position.x = x; patch.position.y = y;
-      limits.forEach((l, i) => {
-        l.geometry.dispose();
-        l.geometry = new THREE.RingGeometry(b.patch_radius_mm / 1000 - l.wide, b.patch_radius_mm / 1000, 96);
-        l.position.x = x; l.position.y = y + ((i ? 1 : -1) * error_mm) / 1000;
-      });
     },
     look(name, now) { aim = [...VIEWS[name]]; if (now) at = [...aim]; },
     drag(dx, dy) { aim = at = [at[0] - dx * 0.4, Math.min(89.9, Math.max(3, at[1] + dy * 0.4))]; },
-    limits(on) { showLimits = on; },
+    measure(on) { measuring = on; },
+    // Where a point on the ground, in meters from the landing spot, is on the canvas.
+    spot(dx, dy) {
+      const p = new THREE.Vector3(bounce.contact[0] + dx, bounce.contact[1] + dy, 0).project(camera);
+      return [((p.x + 1) / 2) * canvas.clientWidth, ((1 - p.y) / 2) * canvas.clientHeight];
+    },
     draw(f, still) {
       if (!bounce) return;
       const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio, 2);
@@ -108,14 +100,13 @@ export function makeScene(canvas, { radius, gravity, onGround, error_mm }) {
       at = at.map((v, i) => (still || Math.abs(aim[i] - v) < 0.05 ? aim[i] : v + (aim[i] - v) * 0.16));
       const [x, y, z, press] = where(f), [cx, cy] = bounce.contact, [az, el] = at.map((d) => (d * Math.PI) / 180);
       ball.position.set(x, y, z);
-      const above = Math.min(1, Math.max(0, (at[1] - 45) / 30)); // seen from above the ball hides the patch, so it turns to glass
-      felt.opacity = seamPaint.opacity = 1 - 0.7 * above;
+      const above = Math.min(1, Math.max(0, (at[1] - 45) / 30)); // the ball hides the patch from above, and the measurement from any side, so then it turns to glass
+      felt.opacity = seamPaint.opacity = 1 - 0.7 * Math.max(above, measuring ? 0.8 : 0);
       skin.castShadow = true;
       const landed = f >= bounce.flight[0];
       const pressing = Math.sqrt(Math.max(0, 2 * radius * press - press * press));
-      patch.visible = landed;
-      patch.scale.setScalar(Math.max(1e-5, f > bounce.flight[0] + onGround / 2 ? bounce.patch_radius_mm / 1000 : pressing));
-      for (const l of limits) l.visible = showLimits;
+      patch.visible = landed || measuring;
+      patch.scale.setScalar(Math.max(1e-5, measuring || f > bounce.flight[0] + onGround / 2 ? bounce.patch_radius_mm / 1000 : pressing));
       const lift = 0.024 * (1 - above);
       camera.position.set(cx + FAR * Math.cos(el) * Math.cos(az), cy + FAR * Math.cos(el) * Math.sin(az), FAR * Math.sin(el) + lift);
       camera.up.set(-Math.cos(az) * Math.sin(el), -Math.sin(az) * Math.sin(el), Math.cos(el));

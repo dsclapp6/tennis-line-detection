@@ -2,7 +2,7 @@
 
 Turns film of a close bounce into a 3D replay, and measures how far the ball landed from the line.
 
-![The page: film of a bounce on the left, the same bounce in 3D on the right, and two buttons to call it](docs/page.jpg)
+![The page after a call: the mark in the clay on the left, and on the right the ball in 3D with the measured distance and its error drawn on the court](docs/page.jpg)
 
 The page shows five real bounces on a clay court. You watch each one at full speed and call it, go through it slowly
 beside a 3D version, call it again, and then see the measured distance and its error. The site is offline at the moment.
