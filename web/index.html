@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>In or out?</title>
-<meta name="description" content="Drop in a tennis clip and get the call.">
+<meta name="description" content="Real close calls at the line. Make the call, then see it in 3D.">
 <meta name="theme-color" content="#1d1f19">
 <meta property="og:title" content="In or out?">
-<meta property="og:description" content="Drop in a tennis clip and get the call.">
+<meta property="og:description" content="Real close calls at the line. Make the call, then see it in 3D.">
 <meta property="og:image" content="https://tennissim.darioushclapp.com/card.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="unbounded.woff2" as="font" type="font/woff2" crossorigin>
@@ -19,10 +19,10 @@
 <main id="page">
 <section id="hero">
   <h1>In or out?</h1>
-  <p>Drop in a tennis clip and get the call.</p>
+  <p>Real close calls. Make the call, then look again in 3D.</p>
   <div class="row">
-    <label class="main"><input type="file" id="pick" accept="video/*,.mp4,.mov,.m4v,.webm"><span>Choose a clip</span></label>
-    <button type="button" id="game">You call it</button>
+    <button type="button" id="game" class="main">Play</button>
+    <label class="file"><input type="file" id="pick" accept="video/*,.mp4,.mov,.m4v,.webm"><span>Your own clip</span></label>
   </div>
 </section>
 
@@ -50,7 +50,6 @@
     <button type="button" id="fixok" class="main" hidden>Use these corners</button>
     <button type="button" id="fixno" hidden>Cancel</button>
     <button type="button" id="another" hidden>Another clip</button>
-    <button type="button" id="sample" hidden>See the sample</button>
   </div>
 </section>
 </main>
@@ -58,10 +57,17 @@
 <footer id="foot"><a href="https://github.com/dsclapp6/tennis-line-detection">GitHub</a> <a href="about.html">About</a> <a href="https://darioushclapp.com">darioushclapp.com</a></footer>
 
 <section id="call" role="dialog" aria-modal="true" aria-labelledby="word" hidden>
-  <h2 id="word" tabindex="-1"></h2>
-  <p id="by" role="status"></p>
+  <video id="clipv" muted playsinline preload="auto" aria-label="The clip" hidden></video>
+  <header>
+    <h2 id="word" tabindex="-1"></h2>
+    <p id="by" role="status"></p>
+  </header>
   <div id="flat"></div>
-  <div class="row" id="answers"></div>
+  <figure id="real" hidden><img alt="The real frame at contact, enlarged" width="1280" height="720"><svg viewBox="0 0 1280 720" aria-hidden="true"></svg></figure>
+  <div class="controls">
+    <div id="when" hidden><input type="range" id="t" min="-300" max="150" step="2" value="-60" aria-label="Time from the bounce"><output id="ms" for="t"></output></div>
+    <div class="row" id="answers"></div>
+  </div>
 </section>
 <div id="flood" aria-hidden="true"><b></b></div>
 <div id="drop" aria-hidden="true">Drop it on the line</div>

@@ -1,8 +1,9 @@
 What this page is made of, besides its own code (MIT, https://github.com/dsclapp6/tennis-line-detection).
 
-Sample clip: cut from "KOVINIC - PIGOSSI vs FALKOWSKA - KUBKA - Bella Cup 2019 - Quarterfinal Double" by KPSPORT.PL,
-  CC BY 3.0, https://creativecommons.org/licenses/by/3.0/ . Shortened and made smaller.
-  https://commons.wikimedia.org/wiki/File:KOVINIC_-_PIGOSSI_vs_FALKOWSKA_-_KUBKA_-_Bella_Cup_2019_-_Quarterfinal_Double.webm
+Clips and stills: cut from "Carlos Alcaraz vs. Wu Yibing (2026 US Open) - 09", "- 13" and "- 16" by Oleg Yunakov,
+  CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/ . Shortened, cropped, made smaller, sound removed; the
+  stills are enlarged crops of single frames with a drawn ring. These derived clips and stills are shared under CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Carlos_Alcaraz_vs._Wu_Yibing_(2026_US_Open)_-_13.webm (and _-_09, _-_16)
 Ball model: "Tennis Ball" by Tentrox, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . Rescaled, smaller textures.
   https://sketchfab.com/3d-models/tennis-ball-edc344dcc65440ea97b5eae84f1957a4
 Net model: from "Tennis Court" by RS, CC BY 4.0. Net only, reshaped to regulation height, recolored.

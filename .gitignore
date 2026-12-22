@@ -4,3 +4,5 @@ __pycache__/
 /clips/
 /bench/
 /single/patches/
+/rounds/src
+/rounds/work/

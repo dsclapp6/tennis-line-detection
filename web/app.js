@@ -1,5 +1,5 @@
-// The page: the opening ball, the guessing game, the rally with its timeline, and the full-screen call.
-import { fromCorners, toPicture, LINES, WIDE, SINGLE, L } from "./court.js";
+// The page: the opening ball, the real close calls to judge, the rally with its timeline, and the full-screen call.
+import { fromCorners, toPicture, LINES, WIDE, SINGLE, SERVE, L } from "./court.js";
 import { poseAt, margin, readRally } from "./rally.js";
 import { readClip, hire, event, LIMIT } from "./reader.js";
 import { cutOff } from "./whole.js";
@@ -9,7 +9,7 @@ const $ = (id) => document.getElementById(id), root = document.documentElement, 
 const CORNERS = [[-WIDE, 0], [WIDE, 0], [WIDE, L], [-WIDE, L]], INK = { IN: "#d8f032", OUT: "#f4f5ec", "TOO CLOSE": "#bcc0b0" }, SAY = { IN: "In", OUT: "Out", "TOO CLOSE": "Too close" };
 const video = $("video"), over = $("over"), pen = over.getContext("2d"), seek = $("seek"), HINT = "Drag the ball. Tap a call.";
 let clip = null, run = null, read = null, scene = null, fixing = null, doubles = true, turn = 0;
-// clip: { name, url, sample }   read: { w, h, from, to, t, uv, poses, colors, bounces, path }
+// clip: { name, url }   read: { w, h, from, to, t, uv, poses, colors, bounces, path }
 
 /* ---------- small helpers ---------- */
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -17,8 +17,8 @@ const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.cr
 const say = (text) => { $("status").textContent = text; };
 const length = (m) => Math.abs(m) < .995 ? `${Math.round(Math.abs(m) * 100)} cm` : `${Math.abs(m).toFixed(1)} m`;
 /** Shows exactly these buttons under the rally. */
-const offer = (...ids) => { for (const id of ["go", "stop", "play", "lines", "fix", "fixok", "fixno", "another", "sample"]) $(id).hidden = !ids.includes(id); };
-const usual = () => offer(...(clip?.sample ? ["play"] : ["play", "lines", "fix", "another"]));
+const offer = (...ids) => { for (const id of ["go", "stop", "play", "lines", "fix", "fixok", "fixno", "another"]) $(id).hidden = !ids.includes(id); };
+const usual = () => offer("play", "lines", "fix", "another");
 function oops(title, text, ...ids) { video.pause(); $("oops").hidden = !title; $("oops").children[0].textContent = title; $("oops").children[1].textContent = text; if (title) { seek.value = 0; say(""); offer(...ids); } }
 
 /* ---------- the call ---------- */
@@ -27,17 +27,20 @@ function fit(el, w, h) { el.style.fontSize = "100px"; const r = document.createR
 const stack = (call) => call.replace(" ", "\n");
 
 /** The call fills the screen from the mark outwards, then draws back to it. `under` runs while nothing else can be seen. */
+let flooding = 0;                                                    // the newest flood owns the screen
 async function flood(call, under) {
   if (still || !scene) { under(); return; }
-  const me = turn; await wait(520); if (me !== turn) return;                 // the ball is seen to land first
-  const f = $("flood"), word = f.firstChild, at = scene.spot().map((v) => `${v}px`).join(" ");
+  const me = turn, mine = ++flooding, f = $("flood"), hide = () => { f.style.display = "none"; f.getAnimations().forEach((a) => a.cancel()); };
+  await wait(520); if (me !== turn) { if (mine === flooding) hide(); return; }      // the ball is seen to land first
+  const word = f.firstChild, at = scene.spot().map((v) => `${v}px`).join(" "); f.getAnimations().forEach((a) => a.cancel());
   f.dataset.call = call; word.textContent = stack(call); f.style.display = "grid";
   fit(word, innerWidth * .94, innerHeight * .86);
   const circle = (r) => `circle(${r} at ${at})`, all = Math.hypot(innerWidth, innerHeight) + "px";
-  await f.animate({ clipPath: [circle("0px"), circle(all)] }, { duration: 420, easing: "cubic-bezier(.3,0,.1,1)", fill: "forwards" }).finished;
+  await f.animate({ clipPath: [circle("0px"), circle(all)] }, { duration: 420, easing: "cubic-bezier(.3,0,.1,1)", fill: "forwards" }).finished.catch(() => {});
   if (me === turn) { under(); await wait(1050); }
-  const back = f.animate({ clipPath: [circle(all), circle("0px")] }, { duration: 560, easing: "cubic-bezier(.7,0,.2,1)", fill: "forwards" });
-  await back.finished; f.style.display = "none"; f.getAnimations().forEach((a) => a.cancel());
+  if (mine !== flooding) return;
+  await f.animate({ clipPath: [circle(all), circle("0px")] }, { duration: 560, easing: "cubic-bezier(.7,0,.2,1)", fill: "forwards" }).finished.catch(() => {});
+  if (mine === flooding) hide();
 }
 
 /** The spot on the nearest line's outer edge, and which way is off the court. */
@@ -57,13 +60,13 @@ function drawing(b) {
   return [svg];
 }
 
-function openCall() { scroll.y = scrollY; $("page").inert = $("foot").inert = true; root.classList.add("calling"); $("call").hidden = false; video.pause(); turn++; }
+function openCall() { stage("none"); scroll.y = scrollY; $("page").inert = $("foot").inert = true; root.classList.add("calling"); $("call").hidden = false; video.pause(); turn++; }
 function closeCall() {
-  turn++; $("call").hidden = true; $("page").inert = $("foot").inert = false; root.classList.remove("calling"); scrollTo({ top: scroll.y, behavior: "instant" }); rest(); scroll.back?.focus({ preventScroll: true });
+  turn++; stage("none"); $("call").hidden = true; $("page").inert = $("foot").inert = false; root.classList.remove("calling"); scrollTo({ top: scroll.y, behavior: "instant" }); rest(); scroll.back?.focus({ preventScroll: true });
 }
 const scroll = { y: 0, back: null };
 const answers = (...list) => { $("answers").replaceChildren(...list.map(([text, go, main]) => make("button", { type: "button", textContent: text, className: main ? "main" : "", onclick: go }))); };
-function big(text, call = "") { const w = $("word"); w.textContent = text; w.dataset.call = call; const s = getComputedStyle($("call")), wide = innerWidth - 2 * parseFloat(s.paddingLeft); fit(w, Math.min(wide, innerWidth * .8), innerHeight * (innerWidth < innerHeight ? .24 : .3)); }
+function big(text, call = "") { const w = $("word"); w.textContent = text; w.dataset.call = call; if (!text) return; const s = getComputedStyle($("call")), wide = innerWidth - 2 * parseFloat(s.paddingLeft); fit(w, Math.min(wide, innerWidth * .8), innerHeight * (innerWidth < innerHeight ? .24 : .3)); }
 
 /** One bounce in slow motion, then its call. `under` fills in the rest of the result. */
 async function play3d(b, under, look = {}) {
@@ -77,32 +80,88 @@ async function play3d(b, under, look = {}) {
 /** One of the rally's bounces, full screen. */
 function showCall(i) {
   if ($("call").hidden) { scroll.back = document.activeElement; openCall(); } else turn++;
-  const b = read.bounces[i], v = margin(b, doubles), n = read.bounces.length;
+  stage("none"); const b = read.bounces[i], v = margin(b, doubles), n = read.bounces.length;
   play3d({ ...b, call: v.call }, () => {
-    $("by").textContent = `${length(v.gap)} ${v.gap > 0 ? "inside" : "outside"}, ± ${length(v.error)}`;
+    $("by").textContent = `${length(v.gap)} ${v.gap > 0 ? "inside" : "outside"}, ±\u00a0${length(v.error)}`; stage("own"); when(0);
     answers(...(n > 1 ? [["Next bounce", () => showCall((i + 1) % n), true]] : []), ["Back to the rally", closeCall, n < 2]);
   });
 }
 
-/* ---------- the game ---------- */
-const score = { right: 0, all: 0 };
-/** A ball near the left sideline, up to 11 cm in or out. */
-function serve(gap = (Math.random() < .5 ? -1 : 1) * (.012 + Math.random() * .1)) {
-  const down = -(17 + Math.random() * 9), b = { x: -WIDE + gap - .03, y: 7.5 + Math.random() * 2, ex: 0, ey: 0, before: [(Math.random() - .5) * 5, down, -(5 + Math.random() * 3)] };
-  b.after = [b.before[0] * .7, down * .68, -b.before[2] * .74]; b.gap = gap; b.call = gap > 0 ? "IN" : "OUT"; return b;
+/* ---------- the rounds: real close calls ---------- */
+let rounds = null; const score = { i: 0, right: 0 }, cv = $("clipv"), photo = $("real");
+// rounds.json: [{ key, line, truth, proof, gap, error, call, bounce, still, ring, mark, line: [[u, v], [u, v]] }], made by rounds/fit.mjs
+const edgeLine = (r) => ({ x: r.bounce.x, y: r.line === "far baseline" ? L : L - SERVE, out: [0, 1] });
+/** Which of the call's parts are showing: clip, look (the held bounce), verdict, own (a bounce of your clip), none. */
+function stage(name) {
+  $("call").dataset.stage = name; cv.hidden = name !== "clip"; photo.hidden = name !== "verdict"; $("when").hidden = !scene || (name !== "look" && name !== "own");
+  if (name !== "clip") { cv.pause(); cv.onended = null; }
 }
-async function game() {
-  if ($("call").hidden) { scroll.back = $("game"); score.right = score.all = 0; openCall(); } else turn++;
-  const b = serve(), me = turn, edge = edgeOf(b), look = { alone: true };
-  big("In or out?"); $("by").textContent = ""; $("flat").replaceChildren(); answers();
-  if (scene) await scene.bounce(b, edge, { ...look, quick: true });
+const ms = (t) => (Math.abs(t) < .001 ? "Contact" : `${Math.round(Math.abs(t) * 1000)} ms ${t < 0 ? "before" : "after"}`);
+function when(t) { $("t").value = Math.round(t * 1000); $("ms").textContent = ms(t); }
+const fail = (title) => { stage("none"); big(title); $("by").textContent = "Reload the page to try again."; answers(["Close", closeCall, true]); $("answers").firstChild.focus({ preventScroll: true }); };
+
+async function startRounds() {
+  if ($("call").hidden) { scroll.back = $("game"); openCall(); } else turn++;
+  const me = turn; big(""); $("by").textContent = ""; $("flat").replaceChildren(); answers();
+  rounds ??= await fetch("./rounds.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (me !== turn) return;
-  const guess = (said) => () => { turn++; play3d(b, () => {
-    score.all++; score.right += said === b.call;
-    $("by").textContent = `${length(b.gap)} ${b.gap > 0 ? "inside" : "outside"}. You got ${score.right} of ${score.all}.`;
-    answers(["Next ball", game, true], ["Stop", closeCall]);
-  }, look); };
-  answers(["In", guess("IN"), true], ["Out", guess("OUT")]); $("answers").firstChild.focus({ preventScroll: true });
+  if (!rounds?.length) { rounds = null; fail("No clips."); return; }
+  score.i = score.right = 0; clipRound();
+}
+
+/** The clip at full speed. It stops just after the bounce. */
+async function clipRound() {
+  turn++; const me = turn, r = rounds[score.i];
+  stage("clip"); big(""); $("by").textContent = `${score.i + 1} of ${rounds.length}`; $("flat").replaceChildren(); answers(["Stop", closeCall]);
+  cv.src = `rounds/${r.key}.mp4`;
+  try { await event(cv, "loadeddata"); } catch { if (me === turn) fail("Can’t play it."); return; }
+  if (me !== turn) return;
+  const ended = new Promise((ok) => { cv.onended = ok; });
+  if (await cv.play().then(() => true, () => false)) await ended;   // a browser that won't play it by itself shows the last frame
+  else cv.currentTime = cv.duration;
+  if (me !== turn) return;
+  big("In or out?");
+  answers(["In", () => look(r, "IN"), true], ["Out", () => look(r, "OUT"), true], ["Again", clipRound]);
+  $("answers").firstChild.focus({ preventScroll: true });
+}
+
+/** The same bounce in 3D, held still, before any answer: time, turn and zoom, then keep or change the call. */
+function look(r, said) {
+  if (!scene) { verdict(r, said); return; }
+  turn++; stage("look");
+  scene.hold({ ...r.bounce, call: "TOO CLOSE" }, edgeLine(r), -.02); when(-.02);
+  big(said === "IN" ? "Still in?" : "Still out?"); $("by").textContent = "Slide, drag, zoom.";
+  answers(["In", () => verdict(r, "IN"), said === "IN"], ["Out", () => verdict(r, "OUT"), said === "OUT"], ["Closer", () => scene.close()]);
+  $("answers").children[said === "IN" ? 0 : 1].focus({ preventScroll: true });
+}
+
+/** Right or wrong, then the bounce again, slowly and close up, beside the real frame. */
+async function verdict(r, said) {
+  turn++; const me = turn, right = said === r.truth, last = score.i + 1 >= rounds.length; score.right += right;
+  stage("none"); big(""); $("by").textContent = ""; answers();
+  if (scene) { scene.hold({ ...r.bounce, call: r.call }, edgeLine(r), 0); scene.close(); }
+  await flood(r.truth, () => {
+    stage("verdict"); big(right ? "Right." : "Wrong.", r.truth);
+    const ours = r.call === "TOO CLOSE" ? `Our 3D can’t tell: ${length(r.gap)} ${r.gap > 0 ? "in" : "out"}, ±\u00a0${length(r.error)}.` : `Our 3D: ${length(r.gap)} ${r.gap > 0 ? "in" : "out"}, ±\u00a0${length(r.error)}.`;
+    $("by").textContent = `${SAY[r.truth]}. ${r.proof} ${ours}${last ? ` You got ${score.right} of ${rounds.length}.` : ""}`;
+    const svg = photo.lastElementChild, ns = "http://www.w3.org/2000/svg", put = (tag, a) => { const n = document.createElementNS(ns, tag); for (const k in a) n.setAttribute(k, a[k]); svg.append(n); };
+    photo.firstElementChild.src = `rounds/${r.key}.jpg`; svg.replaceChildren();
+    put("polygon", { points: r.ring.join(" "), class: r.call.replace(" ", "-").toLowerCase() });
+    answers(last ? ["Play again", startRounds, true] : ["Next clip", () => { score.i++; clipRound(); }, true], ["Stop", closeCall]);
+    $("answers").firstChild.focus({ preventScroll: true });
+  });
+  if (!scene || still) return;
+  const start = performance.now(), slow = (now) => {                       // round and round the contact, slowest at the touch
+    if (me !== turn) return;
+    const x = ((now - start) / 7000) % 1 * 2 - 1; scene.time(.22 * x ** 3); requestAnimationFrame(slow);
+  };
+  requestAnimationFrame(slow);
+}
+
+/** The opening ball: just inside the left sideline. */
+function serve(gap) {
+  const b = { x: -WIDE + gap - .03, y: 8.5, ex: 0, ey: 0, before: [0, -21, -6.5] };
+  b.after = [0, -21 * .68, 6.5 * .74]; b.gap = gap; b.call = gap > 0 ? "IN" : "OUT"; return b;
 }
 
 /* ---------- the opening ---------- */
@@ -115,14 +174,11 @@ async function begin() { if (await rest() && scrollY < innerHeight / 2 && $("cal
 function stop() { run?.stop(); run = null; document.body.classList.remove("busy"); }
 async function open(next) {
   stop(); endFix(); oops("");
-  if (clip && !clip.sample) URL.revokeObjectURL(clip.url);
+  if (clip) URL.revokeObjectURL(clip.url);
   clip = next; read = null; show(); say("Opening the clip."); offer();
-  // in memory, so that jumping to any moment works whatever the server supports
-  if (clip.sample && !clip.url) clip.url = await fetch("./sample.mp4").then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? URL.createObjectURL(b) : ""), () => "");
-  if (clip !== next) return false;
   video.src = clip.url;
   try { await event(video, "loadeddata"); } catch {
-    if (clip === next) next.sample ? oops("No ball.", "The sample didn’t load. Reload the page to try again.", "another") : oops("Can’t play it.", "Save the clip as an H.264 MP4 and try again.", "another", "sample");
+    if (clip === next) oops("Can’t play it.", "Save the clip as an H.264 MP4 and try again.", "another");
     return false;
   }
   $("stage").style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`; place(); return clip === next;
@@ -130,9 +186,8 @@ async function open(next) {
 
 async function take(file) {
   if (!file) return;
-  waiting = false;
   $("rally").scrollIntoView({ behavior: still ? "auto" : "smooth" });
-  const refuse = (...why) => { stop(); endFix(); if (clip && !clip.sample) URL.revokeObjectURL(clip.url); clip = read = null; video.removeAttribute("src"); show(); oops(...why, "another", "sample"); };
+  const refuse = (...why) => { stop(); endFix(); if (clip) URL.revokeObjectURL(clip.url); clip = read = null; video.removeAttribute("src"); show(); oops(...why, "another"); };
   if (!/^video\//.test(file.type) && !/\.(mp4|mov|m4v|webm|mkv)$/i.test(file.name)) { refuse("Not a video.", "Choose an MP4, MOV or WebM clip."); return; }
   if (await cutOff(file).catch(() => false)) { refuse("It’s damaged.", "The end of this file is missing. Copy or download it again."); return; }
   if (!await open({ name: file.name, url: URL.createObjectURL(file) })) return;
@@ -149,7 +204,7 @@ async function analyze(from) {
   } catch (e) {
     if (run !== me || e.message === "stopped") return;
     stop(); console.error(e);
-    e.message === "video" ? oops("It stopped.", "Save the clip as an H.264 MP4 and try again.", "another", "sample") : e.message === "shape" ? oops("Too narrow.", "Choose a clip that shows the whole court.", "another", "sample") : oops("Lost it.", "Try a shorter clip.", "another", "sample");
+    e.message === "video" ? oops("It stopped.", "Save the clip as an H.264 MP4 and try again.", "another") : e.message === "shape" ? oops("Too narrow.", "Choose a clip that shows the whole court.", "another") : oops("Lost it.", "Try a shorter clip.", "another");
   }
 }
 
@@ -157,11 +212,10 @@ async function analyze(from) {
 function finish(seen) {
   read = { ...seen, ...readRally(seen.t, seen.uv, seen.poses, seen.w, seen.h) }; show(); usual(); video.currentTime = read.from;
   const n = read.bounces.length;
-  if (!read.poses.length) { oops("Where’s the court?", "Film from behind the baseline, with the whole court in view.", "fix", "another", "sample"); return; }
-  if (read.t.length < .15 * read.frames) { oops("Lost the ball.", "Film closer, in 1080p, and hold the camera steady.", "another", "sample"); return; }
-  if (!n) { oops("No bounce.", "Keep the ball in view before and after it lands.", "fix", "another", "sample"); return; }
+  if (!read.poses.length) { oops("Where’s the court?", "Film from behind the baseline, with the whole court in view.", "fix", "another"); return; }
+  if (read.t.length < .15 * read.frames) { oops("Lost the ball.", "Film closer, in 1080p, and hold the camera steady.", "another"); return; }
+  if (!n) { oops("No bounce.", "Keep the ball in view before and after it lands.", "fix", "another"); return; }
   say(HINT);
-  if (clip.sample) return;
   const gap = (b) => Math.abs(margin(b, doubles).gap); showCall(read.bounces.reduce((a, b, i, all) => (gap(b) < gap(all[a]) ? i : a), 0));   // the closest one first
 }
 
@@ -266,7 +320,6 @@ $("pick").onchange = (e) => { take(e.target.files[0]); e.target.value = ""; };
 $("another").onclick = () => $("pick").click();
 $("go").onclick = () => analyze(Math.min(video.currentTime, Math.max(0, video.duration - 2)));
 $("stop").onclick = () => { stop(); say("Drag the ball to a rally."); offer("go", "another"); place(); };
-$("sample").onclick = () => sample();
 $("play").onclick = () => (video.paused ? play() : video.pause());
 video.onplay = video.onpause = () => { $("play").textContent = video.paused ? "Play" : "Pause"; };
 video.onseeked = () => { drawn = null; };
@@ -275,12 +328,22 @@ seek.oninput = () => { const from = read?.from ?? 0, to = read?.to ?? video.dura
 seek.onchange = () => { dragging = false; };
 $("singles").onchange = (e) => { doubles = !e.target.checked; show(); };
 $("fix").onclick = startFix; $("fixok").onclick = useFix; $("fixno").onclick = () => { endFix(); usual(); say(read?.bounces.length ? HINT : ""); };
-$("game").onclick = game;
-let turning = null;                                                // drag, or the arrow keys, turn the replay
-$("call").onpointerdown = (e) => { if (!e.target.closest("button")) { turning = e.clientX; $("call").setPointerCapture(e.pointerId); } };
-$("call").onpointermove = (e) => { if (turning !== null) { scene?.nudge((turning - e.clientX) * .006); turning = e.clientX; } };
-$("call").onpointerup = $("call").onpointercancel = () => { turning = null; };
-addEventListener("keydown", (e) => { if ($("call").hidden) return; if (e.key === "Escape") closeCall(); const d = { ArrowLeft: -.1, ArrowRight: .1 }[e.key]; if (d) { e.preventDefault(); scene?.nudge(d); } });
+$("game").onclick = startRounds;
+// drag turns and tilts the 3D, two fingers or the wheel zoom
+const touch = new Map(), apart = () => { const [a, b] = [...touch.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+$("call").onpointerdown = (e) => { if (!e.target.closest("button, input, video")) { touch.set(e.pointerId, [e.clientX, e.clientY]); $("call").setPointerCapture(e.pointerId); } };
+$("call").onpointermove = (e) => {
+  const p = touch.get(e.pointerId); if (!p || !scene) return;
+  if (touch.size > 1) { const d0 = apart(); p[0] = e.clientX; p[1] = e.clientY; scene.look(0, 0, d0 / Math.max(1, apart())); return; }
+  scene.look((p[0] - e.clientX) * .002, (p[1] - e.clientY) * .002); p[0] = e.clientX; p[1] = e.clientY;
+};
+$("call").onpointerup = $("call").onpointercancel = (e) => { touch.delete(e.pointerId); };
+$("call").addEventListener("wheel", (e) => { if (!scene || e.target.closest("input")) return; e.preventDefault(); scene.look(0, 0, Math.exp(Math.max(-1, Math.min(1, e.deltaY * .002)))); }, { passive: false });
+$("t").oninput = () => { const t = $("t").value / 1000; scene?.time(t); $("ms").textContent = ms(t); };
+addEventListener("keydown", (e) => {
+  if ($("call").hidden || e.target === $("t")) return; if (e.key === "Escape") closeCall();
+  const d = { ArrowLeft: [-.03, 0, 1], ArrowRight: [.03, 0, 1], ArrowUp: [0, 0, .85], ArrowDown: [0, 0, 1 / .85] }[e.key]; if (d && scene) { e.preventDefault(); scene.look(...d); }
+});
 let inside = 0; const files = (e) => [...(e.dataTransfer?.types ?? [])].includes("Files"), off = () => { inside = 0; document.body.classList.remove("drop"); };
 addEventListener("dragenter", (e) => { if (files(e)) { e.preventDefault(); inside++; document.body.classList.add("drop"); } });
 addEventListener("dragover", (e) => { if (files(e)) e.preventDefault(); });
@@ -288,18 +351,8 @@ addEventListener("dragleave", (e) => { if (files(e) && --inside <= 0) off(); });
 addEventListener("drop", (e) => { if (!files(e)) return; e.preventDefault(); off(); if (!$("call").hidden) closeCall(); take(e.dataTransfer.files[0]); });
 new ResizeObserver(() => { place(); if (fixing) corners(); }).observe($("stage"));
 
-const SAMPLE = { name: "sample", url: "", sample: true };
-async function sample() {
-  $("singles").checked = false; doubles = true;
-  const [ok, seen] = await Promise.all([open(SAMPLE), fetch("./sample.json").then((r) => r.json()).catch(() => null)]);
-  if (ok && seen && clip === SAMPLE && !run) { finish(seen); if (!still && near) play(); }
-}
-let near = false;
-new IntersectionObserver(([e]) => { near = e.isIntersecting; if (!clip?.sample || !read) return; near && !still ? play() : video.pause(); }, { threshold: .5 }).observe($("stage"));
-/** What sample.json holds: read the sample like any other clip, then save this. */
+/** What single/sample.json holds: read a clip, then save this. */
 export const seen = () => { const { w, h, from, to, frames, t, uv, poses, colors } = read, r = (v, n = 1) => Math.round(v * 10 ** n) / 10 ** n; return JSON.stringify({ w, h, from: r(from, 3), to: r(to, 3), frames, t: t.map((v) => r(v, 4)), uv: uv.map((p) => p.map((v) => r(v, 2))), poses: poses.map((p) => ({ t: r(p.t, 3), H: [...p.H], k: p.k, score: r(p.score, 3) })), colors }); };
 
 try { scene = makeScene($("court"), { still }); } catch (e) { console.warn(e); root.classList.add("plain"); }
-let waiting = true;                                                // the sample is the heaviest file, so it comes after the opening or at the first scroll
-const early = () => { if (waiting) { waiting = false; sample(); } };
-requestAnimationFrame(beat); addEventListener("scroll", early, { once: true, passive: true }); begin().finally(early);
+requestAnimationFrame(beat); begin();

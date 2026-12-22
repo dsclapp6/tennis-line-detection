@@ -19,14 +19,16 @@ a:hover { color: var(--optic); }
 .plain #court { visibility: hidden; }
 
 .row { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center; }
-button, .main span { font: 600 18px/1.2 Archivo, system-ui, sans-serif; color: var(--line); background: none; border: 0; border-radius: 0; padding: 14px 0; min-height: 52px; cursor: pointer; display: inline-block; text-decoration: underline 2px; text-underline-offset: 6px; transition: background .15s, color .15s; }
+button, .file span { font: 600 18px/1.2 Archivo, system-ui, sans-serif; color: var(--line); background: none; border: 0; appearance: none; padding: 14px 0; min-height: 52px; cursor: pointer; display: inline-block; text-decoration: underline 2px; text-underline-offset: 6px; transition: background .15s, color .15s; }
 button:hover { color: var(--optic); }
-button.main, .main span { background: var(--optic); color: var(--ground); padding: 14px 22px; text-decoration: none; }
-button.main:hover, .main:hover span { background: var(--line); color: var(--ground); }
+button.main { background: var(--optic); color: var(--ground); padding: 14px 22px; text-decoration: none; }
+button.main:hover { background: var(--line); color: var(--ground); }
 button:disabled { opacity: .5; pointer-events: none; }
-.main input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.main input:focus-visible + span { outline: 3px solid var(--line); outline-offset: 4px; }
+.file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.file:hover span { color: var(--optic); }
+.file input:focus-visible + span { outline: 3px solid var(--line); outline-offset: 4px; }
 
+#game, #answers button { min-width: 4.5em; font-size: clamp(18px, 1.5vw, 24px); }
 #hero { min-height: 100svh; padding: clamp(28px, 6vh, 72px) var(--side); position: relative; }
 #hero p { font-size: clamp(20px, 1.7vw, 26px); margin: 22px 0 28px; text-wrap: balance; }
 
@@ -63,19 +65,65 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 32px; padding: 28px var(--side
 footer a { padding: 10px 0; }
 
 /* the call */
-.calling { overflow: hidden; }
+.calling { overflow: hidden; --edge: clamp(16px, 4vh, 48px); }
 .calling #page, .calling #foot { visibility: hidden; }
-#call { position: fixed; inset: 0; z-index: 3; padding: clamp(28px, 6vh, 72px) var(--side); display: flex; flex-direction: column; gap: 18px; touch-action: none; cursor: grab; }
-#word { white-space: pre-line; line-height: .92; transform-origin: 0 0; }
-#by { font-size: clamp(22px, 2.6vw, 40px); font-weight: 500; line-height: 1.25; min-height: 1.25em; text-shadow: 0 0 12px var(--ground), 0 0 3px var(--ground); }
-#call .row { margin-top: auto; }
-#call .row button:not(.main) { text-shadow: 0 0 3px var(--ground), 0 0 3px var(--ground), 0 0 4px var(--ground), 0 0 5px var(--ground), 0 0 6px var(--ground); }
+#call { --title: min(11vw, 15vh); position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; touch-action: none; cursor: grab; }
+#call header { display: flex; flex-direction: column; gap: 16px; padding: var(--edge) var(--side) 20px; }
+#call header, .controls { background: rgb(29 31 25 / 90%); }
+#call header:has(#word:empty + #by:empty), .controls:has(#when[hidden] + #answers:empty) { display: none; }
+/* Keep the script’s inline fit for the wipe, but size the heading to its stage. */
+@keyframes heading { from, to { font-size: var(--title); } }
+#word { animation: heading 0s forwards; white-space: pre-line; line-height: 1; color: var(--ink, var(--line)); }
+#by { font-size: clamp(18px, 1.6vw, 26px); font-weight: 500; line-height: 1.35; text-wrap: pretty; }
+#word:empty, #by:empty { display: none; }
+.controls { margin-top: auto; padding: 16px var(--side) var(--edge); }
+#answers { gap: clamp(16px, 2vw, 32px); }
+#answers button:last-child:not(.main) { min-width: 0; margin-left: 8px; }
+
+#call[data-stage="clip"] { --title: clamp(30px, 5vh, 7vw); background: var(--ground); cursor: auto; }
+#call[data-stage="clip"] header { flex-direction: row; align-items: center; min-height: calc(var(--title) + 28px); padding-block: 14px; }
+[data-stage="clip"] #by { font: var(--big); font-size: clamp(16px, 1.5vw, 24px); color: var(--optic); margin-left: auto; }
+#clipv { order: 1; flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+[data-stage="clip"] .controls { order: 2; padding-block: 14px; }
+#call[data-stage="look"] { --title: min(12vw, 9vh); }
+[data-stage="own"] #word[data-call="TOO CLOSE"] { --title: min(14vw, 10vh); }
+#call[data-stage="none"]:has(#answers button), .plain #call { background: var(--ground); cursor: auto; }
+
+#call[data-stage="verdict"] { --title: min(8.5vw, 14vh); justify-content: center; gap: var(--edge); padding: var(--edge) calc(52% + var(--side)) var(--edge) var(--side); }
+#call[data-stage="verdict"] header, [data-stage="verdict"] .controls { padding: 0; margin: 0; }
+body:has(#call[data-stage="verdict"]) #court { left: 48%; width: 52%; height: min(100%, 52vw); margin-block: auto; }
+#real { margin: 0; position: relative; width: min(100%, 68vh); min-height: 0; aspect-ratio: 16 / 9; }
+#real img, #real svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#real polygon { fill: none; stroke-width: 4; stroke: var(--soft); } #real .in { stroke: var(--optic); } #real .out { stroke: var(--line); }
+#when { display: flex; align-items: center; gap: 24px; flex: 1; }
+#t { appearance: none; background: none; margin: 0; width: 100%; min-width: 0; height: 48px; cursor: grab; }
+#t::-webkit-slider-runnable-track { height: 6px; background: var(--line); }
+#t::-moz-range-track { height: 6px; background: var(--line); }
+#t::-webkit-slider-thumb { appearance: none; width: 40px; height: 40px; margin-top: -17px; background: url(ball.svg) center / contain; }
+#t::-moz-range-thumb { border: 0; width: 40px; height: 40px; background: url(ball.svg) center / contain; }
+#ms { flex: 0 0 12em; font: var(--big); font-size: 15px; }
+@media (min-width: 960px) {
+  .controls:has(#when:not([hidden])) { display: flex; align-items: center; gap: 32px; }
+}
+@media (max-width: 959px) {
+  #when { flex-direction: column-reverse; align-items: start; gap: 4px; margin-bottom: 14px; }
+  #ms { flex: auto; }
+  #call[data-stage="verdict"] { --title: min(17vw, 10vh); padding-right: var(--side); justify-content: start; gap: 20px; }
+  [data-stage="verdict"] .controls { margin-top: auto; }
+  body:has(#call[data-stage="verdict"]) #court { inset: auto 0 calc(76px + var(--edge)); width: 100%; height: calc(45% - 76px - var(--edge)); }
+  #real { width: min(100%, 38vh); }
+}
+@media (orientation: portrait) {
+  #call[data-stage="clip"] { justify-content: center; gap: 4vh; }
+  #clipv { flex: none; aspect-ratio: 16 / 9; }
+  [data-stage="clip"] .controls { margin: 0; }
+}
 #flat { flex: 1; min-height: 0; } #flat:empty { display: none; } #flat svg { width: 100%; height: 100%; }
 
 #flood { position: fixed; inset: 0; z-index: 4; display: none; place-items: center; pointer-events: none; color: var(--ground); text-align: center; white-space: pre-line; }
 #flood b { font: var(--big); letter-spacing: -.045em; line-height: .88; }
 [data-call=IN] { --ink: var(--optic); } [data-call=OUT] { --ink: var(--line); } [data-call="TOO CLOSE"] { --ink: #a9ad9e; }
-#flood { background: var(--ink); } #word { color: var(--ink, var(--line)); }
+#flood { background: var(--ink); }
 
 #drop { position: fixed; inset: 0; z-index: 5; display: none; place-items: center; background: var(--optic); color: var(--ground); font: var(--big); font-size: clamp(36px, 8vw, 130px); text-align: center; padding: var(--side); }
 .drop #drop { display: grid; }
@@ -87,8 +135,8 @@ footer a { padding: 10px 0; }
 .text .figure { font: 800 clamp(22px, 3vw, 34px)/1.25 Unbounded, system-ui, sans-serif; letter-spacing: -.02em; color: var(--optic); margin: 32px 0; }
 .text .credits { color: var(--soft); font-size: 17px; }
 
-@media (max-width: 600px) { #hero .row { gap: 10px 24px; } button.main, .main span { padding: 14px 18px; } #rally { gap: 20px; } #stage { max-height: 62svh; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 600px) { #hero .row { gap: 10px 24px; } button.main { padding: 14px 18px; } #rally { gap: 20px; } #stage { max-height: 62svh; } }
+@media (prefers-reduced-motion: reduce) { button, .file span { transition: none; } }
 /* the same line and ball, standing still */
 .across { background: var(--ground) url(ball.svg) 72% 78vh / clamp(56px, 8vw, 120px) no-repeat fixed; }
 @media (min-width: 1100px) { .about { background: url(ball.svg) 78% 62vh / 120px no-repeat fixed, linear-gradient(100deg, transparent calc(76% - 14px), var(--line) calc(76% - 13px) calc(76% + 13px), transparent calc(76% + 14px)) fixed var(--ground); } }

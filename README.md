@@ -136,7 +136,34 @@ Nobody measured where these balls really landed.
 - Serves are judged against the whole court, not the service box.
 - It reads 20 seconds at a time.
 - A clip that was cut off while copying is refused at once. Damage in the middle of a complete file isn't noticed.
-- The first bounce on the page and the guessing game are drawn, not filmed. The sample rally is real, and it ends with a ball called out by 86 cm, plus or minus 21.
+- The first bounce on the page is drawn, not filmed.
+
+### The close calls
+
+The page opens on real bounces. A visitor watches each clip stop just after the bounce, calls it, looks again in a held 3D
+view (time slider, turn, zoom), and then gets the answer with a slow close-up and the real frame at contact.
+
+The clips come from Oleg Yunakov's films of Carlos Alcaraz against Wu Yibing at the 2026 US Open, shot from the stands in
+4K at 60 frames a second (Wikimedia Commons, CC BY-SA 4.0). That event used electronic line calling, and the net posts
+glow red on every out or fault call, a moment after the bounce. That light, not our program, is each round's answer:
+
+| clip | ball | answer and how it is known | our 3D, from the 4K frames |
+|---|---|---|---|
+| 13 | serve, far service line | in: posts stay dark and the point is played on | 48 cm in, ± 16 |
+| 9 | rally ball, far baseline | out: posts light red just after the bounce | 27 cm out, ± 16 |
+| 16 | rally ball, far baseline | out: posts light red just after the bounce | 26 cm out, ± 41: too close for our 3D |
+
+From the stands all three look as if they touched the line, because the camera looks along the court, so a ball
+just above the ground appears over paint that lies beyond it. In 3D they are a quarter to half a meter away. No closer calls turned up in the
+46 clips of this match that were checked: two other serves that looked on the line (clips 51 and 54) turned out, frame by frame, to have
+landed two frames earlier and 1.7 m inside, so they were dropped.
+
+The 3D is the page's own camera and flight fit (`flight.js`, `rally.js`), run by `rounds/fit.mjs` on ball positions
+that `rounds/measure.py` found on the 4K frames: the court lines are fitted to the paint (a quarter of a pixel typical),
+the handheld frames are registered onto the bounce frame, and the ball is the small bright patch that moved, starting
+from a hand-placed guess and checked by eye. The plus or minus is the page's usual one, with the camera's error set to
+one 4K pixel and each fit's own scatter. Nothing was adjusted towards the known answers. To rebuild: `rounds/get.sh`, then
+`rounds/measure.py`, `node rounds/fit.mjs`, `rounds/clips.py`.
 
 `web/` is the finished site, with no build step. `node single/score.mjs` scores its code on labeled matches.
 
@@ -155,9 +182,12 @@ of error, the call, the simulator and the replay.
 [Pillow](https://python-pillow.org) (MIT-CMU) and [Matplotlib](https://matplotlib.org) (BSD-style) draw text and the
 printable sheets.
 
-**Website:** [three.js](https://threejs.org) (MIT) draws the 3D. The fonts are Unbounded and Archivo (OFL). The sample rally is cut from
+**Website:** [three.js](https://threejs.org) (MIT) draws the 3D. The fonts are Unbounded and Archivo (OFL). The close-call clips and stills are cut from
+[Carlos Alcaraz vs. Wu Yibing (2026 US Open)](https://commons.wikimedia.org/wiki/File:Carlos_Alcaraz_vs._Wu_Yibing_(2026_US_Open)_-_13.webm)
+by Oleg Yunakov (CC BY-SA 4.0; shortened, cropped, made smaller, without sound, and shared under the same licence).
+`single/sample.json` holds ball and court positions read from
 [Bella Cup 2019](https://commons.wikimedia.org/wiki/File:KOVINIC_-_PIGOSSI_vs_FALKOWSKA_-_KUBKA_-_Bella_Cup_2019_-_Quarterfinal_Double.webm)
-by KPSPORT.PL (CC BY 3.0, shortened and made smaller). The court finding, ball network, tracking and calls are built here.
+by KPSPORT.PL (CC BY 3.0) for a test. The court finding, ball network, tracking and calls are built here.
 The network was trained on labeled frames from two public research sets, TrackNet and RacketVision, which are not included.
 
 **3D models:** ball by Tentrox and net by RS (both CC BY 4.0, adapted); surroundings and asphalt from Poly Haven (CC0).

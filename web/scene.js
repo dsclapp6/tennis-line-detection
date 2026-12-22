@@ -49,7 +49,7 @@ export function makeScene(canvas, { still }) {
   const signs = new THREE.Group(); scene.add(signs);
   const sign = (shape, color, opacity, x, y, up, turn = 0) => { const m = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false })); m.rotation.set(-Math.PI / 2, 0, turn); m.position.copy(at(x, y, up)); signs.add(m); return m; };
 
-  let dirty = true, act = null, view = null, from = null, glide = 0, drag = 0, since = 0;
+  let dirty = true, act = null, view = null, from = null, glide = 0, drag = 0, since = 0, lift = 0, near = 1, held = null, last = null, lastEdge = null;
   const v = new THREE.Vector3(), s = new THREE.Spherical();
   const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (w && h) { renderer.setSize(w, h, false); camera.aspect = w / h; dirty = true; } };
   new ResizeObserver(resize).observe(canvas);
@@ -79,14 +79,15 @@ export function makeScene(canvas, { still }) {
     const mix = (k) => (from ? from.view[k] + (view[k] - from.view[k]) * f : view[k]), sway = view.turn ? view.turn * Math.sin(Math.min(60, (now - since) / 1000) * .16) : 0;
     v.copy(view.target); if (from) v.lerpVectors(from.view.target, view.target, f);
     v.z -= glide * 1.6;
-    const r = mix("r");
-    s.set(r, Math.max(.15, mix("phi") - glide * .5), mix("theta") + sway + drag);
+    const r = mix("r") * near;
+    s.set(r, Math.min(1.5, Math.max(.08, mix("phi") - glide * .5 + lift)), mix("theta") + sway + drag);
     camera.position.setFromSpherical(s).add(v); camera.lookAt(v);
     const w = canvas.clientWidth, h = canvas.clientHeight; camera.setViewOffset(w, h, (.5 - mix("sx")) * w, (.5 - mix("sy")) * h, w, h);
     scene.fog.near = r * 2.5 + 2; scene.fog.far = r * 9 + 16;
     sun.target.position.copy(v); sun.position.copy(v).add(new THREE.Vector3(-3, 4.2, 2.2).multiplyScalar(Math.max(1, r / 2)));
     const c = sun.shadow.camera, half = Math.max(1.6, r * 1.2); if (c.right !== half) { c.left = c.bottom = -half; c.right = c.top = half; c.near = .1; c.far = 12 * half + 8; c.updateProjectionMatrix(); }
-    if (ball.visible) { const size = Math.max(BALL, camera.position.distanceTo(ball.position) * .0062), q = ball.userData.squash || 0; ball.scale.setScalar(size); if (size > BALL) ball.position.y = Math.max(ball.position.y, size); ball.scale.y *= 1 - q; if (q) ball.rotation.set(0, 0, 0); }   // never smaller than a few pixels
+    if (held) { ball.visible = true; ball.position.copy(at(...flight(held.b, held.t))); ball.rotation.set(-held.t * 60, held.t * 12, .5); }
+    if (ball.visible) { const size = Math.max(BALL, camera.position.distanceTo(ball.position) * (held ? .002 : .0062)), q = ball.userData.squash || 0; ball.scale.setScalar(size); if (size > BALL) ball.position.y = Math.max(ball.position.y, size); ball.scale.y *= 1 - q; if (q) ball.rotation.set(0, 0, 0); }   // never smaller than a few pixels
     renderer.render(scene, camera);
   };
   requestAnimationFrame(draw); resize();
@@ -106,7 +107,7 @@ export function makeScene(canvas, { still }) {
       const left = sign(new THREE.PlaneGeometry(2, 2), 0xffffff, 1, b.x, b.y, .004, turn); left.material.map = smear; left.scale.set(.052, .03, 1);
       if (gap > .08) sign(new THREE.PlaneGeometry(1, 1), OPTIC, .9, (b.x + edge.x) / 2, (b.y + edge.y) / 2, .0032, Math.atan2(edge.y - b.y, edge.x - b.x)).scale.set(gap, Math.max(.004, r * .004), 1);
       const next = { target: at((b.x + edge.x) / 2, (b.y + edge.y) / 2), r, phi, theta: Math.atan2(edge.out[0], -edge.out[1]) + off, sx, sy, turn: quick ? 0 : .6 };
-      const now = performance.now(), jump = still || !view;
+      const now = performance.now(), jump = still || !view; held = null; lift = 0; near = 1; last = b; lastEdge = edge;
       if (!jump) from = { start: now, long: quick ? 1 : 1300, view: { ...view, theta: view.theta + drag } };
       view = next; drag = 0; glide = 0; since = now + 3000; dirty = true;
       const rest = Math.min(.12, .24 * r / narrow / Math.hypot(...b.after));
@@ -116,6 +117,14 @@ export function makeScene(canvas, { still }) {
     },
     /** Where the mark is in the window, in CSS pixels. */
     spot() { const p = view.target.clone().project(camera); return [(p.x + 1) / 2 * canvas.clientWidth, (1 - p.y) / 2 * canvas.clientHeight]; },
+    /** Holds the ball t seconds from the bounce (negative: before), with the margin drawn, for looking round at leisure. */
+    hold(b, edge, t, look = {}) { this.bounce(b, edge, { ...look, quick: false }); act = null; held = { b, t }; signs.visible = true; view.turn = 0; dirty = true; },
+    /** Moves the held ball to t; the first call stops the slow motion where it is and holds the last bounce. */
+    time(t) { if (!last) return; if (!held) { act?.land?.(); act = null; ball.userData.squash = 0; held = { b: last, t }; signs.visible = true; view.turn = 0; } held.t = t; dirty = true; },
+    /** Turns, tilts and comes closer: x and y in fractions of a half turn, k as a factor on the distance. */
+    look(x, y = 0, k = 1) { drag += x * Math.PI; lift = Math.min(.9, Math.max(-1, lift + y * Math.PI)); near = Math.min(4, Math.max(.04, near * k)); dirty = true; },
+    /** Down to the ball's contact patch and the line beside it. */
+    close() { if (!view || !last) return; from = { start: performance.now(), long: still ? 1 : 900, view: { ...view, theta: view.theta + drag, r: view.r * near, phi: view.phi + lift } }; const gap = Math.hypot(lastEdge.x - last.x, lastEdge.y - last.y); view = { ...view, target: at((last.x + lastEdge.x) / 2, (last.y + lastEdge.y) / 2), r: Math.max(.3, 1.7 * gap) * Math.max(1, 1.25 / camera.aspect), phi: .6, sx: .5, sy: .55 }; drag = lift = 0; near = 1; dirty = true; },
     glide(p) { if (p !== glide) { glide = p; dirty = true; } },
     nudge(d) { drag += d; dirty = true; },
   };

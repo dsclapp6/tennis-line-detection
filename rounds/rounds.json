@@ -1,0 +1,95 @@
+[
+  {
+    "key": "a13",
+    "number": 13,
+    "frame": 441,
+    "line": "far service line",
+    "truth": "IN",
+    "evidence": "Serve. The net posts, which light red on every out or fault call by the electronic line system, stay dark, nobody hears a call, and the point is played on until a later ball is called out (posts lit from frame 696).",
+    "corners": [
+      [
+        397,
+        1443
+      ],
+      [
+        2302,
+        1897
+      ],
+      [
+        3843,
+        1010
+      ],
+      [
+        2490,
+        827
+      ]
+    ],
+    "ball": [
+      2988,
+      1053
+    ],
+    "proof": "The line system made no call: the net posts stayed dark."
+  },
+  {
+    "key": "a09",
+    "number": 9,
+    "frame": 295,
+    "line": "far baseline",
+    "truth": "OUT",
+    "evidence": "Rally ball. The net posts light red half a second after the bounce: the line system called it out, and the point ends.",
+    "corners": [
+      [
+        227,
+        1381
+      ],
+      [
+        2169,
+        1808
+      ],
+      [
+        3685,
+        896
+      ],
+      [
+        2338,
+        730
+      ]
+    ],
+    "ball": [
+      3217,
+      821
+    ],
+    "proof": "The line system called it out: the net posts lit red."
+  },
+  {
+    "key": "a16",
+    "number": 16,
+    "frame": 386,
+    "line": "far baseline",
+    "truth": "OUT",
+    "evidence": "Rally ball. The net posts light red a third of a second after the bounce: the line system called it out, and the point ends.",
+    "corners": [
+      [
+        371,
+        1462
+      ],
+      [
+        2310,
+        1871
+      ],
+      [
+        3839,
+        940
+      ],
+      [
+        2471,
+        791
+      ]
+    ],
+    "ball": [
+      2786,
+      814
+    ],
+    "proof": "The line system called it out: the net posts lit red."
+  }
+]

@@ -155,6 +155,28 @@ was a real shot, three were a player bouncing or tapping a ball between points, 
 The real one is the sample now: a return that floats wide, 86 cm out, give or take 21. The scoreboard in the
 film gives the point to the other side.
 
+### Real close calls
+
+The page's game was a drawn ball, and the user called it a terrible example. The point of the project is to take a video
+of a really close bounce and let people go through it slowly in 3D. So the page now opens on real clips: watch, call it,
+look again in a held 3D view, then see the answer.
+
+The hard part was honesty. One broadcast-style camera is about 10 cm off at best, so the answers could not come from our
+own program. The 2026 US Open films by Oleg Yunakov (CC BY-SA 4.0, 4K at 60 frames a second) were the way in: that event
+used electronic line calling, and the net posts glow red on every out call. Dark posts and play going on means in. I first
+tried reading the umpire's calls from the sound, but the speech recognizer invented words on quiet clips, so sound is not
+used. An automatic red-light finder missed a lit post too, so every light was checked by eye.
+
+Five bounces looked as if they touched the line. Measuring them on the 4K frames, with the page's own camera and flight fit,
+cut that to three. In two serves the frame I had picked as the bounce showed the ball on the service line, but the ball's
+path turned two frames earlier: it had already landed 1.7 m inside and was in the air above the line. The same trap makes
+all three remaining balls look closer than they are: in 3D they are 48 cm in, 27 cm out and 26 cm out. The last one's fit
+is loose enough that the page says our 3D can't tell, and the round keeps that rather than being nudged.
+
+Smaller fixes on the way: the ball finder took the ball's shadow as part of the ball, which pulled every mark towards the
+camera, so it now keeps only the bright part. A fast second click during the big IN/OUT wipe could cancel the next wipe
+and leave the page stuck; the newest wipe now owns the screen.
+
 ## What it taught
 
 - **Solve for everything at once.** Finding the cameras, then the clocks, then the ball lets each step inherit the last

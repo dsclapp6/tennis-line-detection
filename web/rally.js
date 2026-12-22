@@ -36,6 +36,13 @@ export function margin(b, doubles) {
   return { gap: gap + MARK, error, call: gap + MARK > error ? "IN" : gap + MARK < -error ? "OUT" : "TOO CLOSE" };
 }
 
+/** How far off a judged bounce may be (95%): how loosely the ball's path pins the spot down, plus how far off the court lines may be. */
+export function spread(b, P, scale, court = COURT_ERROR) {
+  const c = project(P, b.x, b.y, .033), gx = ground(P, c[0] + 1, c[1]), gy = ground(P, c[0], c[1] + 1), e = (court * scale) ** 2;
+  const vx = b.cov[0] + e * ((gx[0] - b.x) ** 2 + (gy[0] - b.x) ** 2), vy = b.cov[2] + e * ((gx[1] - b.y) ** 2 + (gy[1] - b.y) ** 2);
+  return { ex: SPREAD * Math.sqrt(vx), ey: SPREAD * Math.sqrt(vy) };
+}
+
 /** t in seconds and uv in picture pixels for every frame where the ball was found; poses from steady(). */
 export function readRally(t, uv, poses, w, h) {
   const scale = Math.min(w, h) / 720, flat = [], T = [];
@@ -63,12 +70,7 @@ export function readRally(t, uv, poses, w, h) {
     events.push({ t: b.t, size: here.size, bounce: isBounce(b), b, P, seen });
   }
   possible(events);
-  const bounces = events.filter((e) => e.bounce).map(({ b, P, seen }) => {
-    // error: how loosely the ball's path pins the spot down, plus how far off the court lines may be
-    const c = project(P, b.x, b.y, .033), gx = ground(P, c[0] + 1, c[1]), gy = ground(P, c[0], c[1] + 1), e = (COURT_ERROR * scale) ** 2;
-    const vx = b.cov[0] + e * ((gx[0] - b.x) ** 2 + (gy[0] - b.x) ** 2), vy = b.cov[2] + e * ((gx[1] - b.y) ** 2 + (gy[1] - b.y) ** 2);
-    return { t: b.t, x: b.x, y: b.y, ex: SPREAD * Math.sqrt(vx), ey: SPREAD * Math.sqrt(vy), before: b.before, after: b.after, speed: Math.hypot(...b.before) * 3.6, P, seen };
-  });
+  const bounces = events.filter((e) => e.bounce).map(({ b, P, seen }) => ({ t: b.t, x: b.x, y: b.y, ...spread(b, P, scale), before: b.before, after: b.after, speed: Math.hypot(...b.before) * 3.6, P, seen }));
   return { bounces, path: flights(T, bounces, events) };
 }
 
