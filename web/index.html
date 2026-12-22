@@ -3,75 +3,113 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>In or out?</title>
-<meta name="description" content="Real close calls at the line. Make the call, then see it in 3D.">
-<meta name="theme-color" content="#1d1f19">
-<meta property="og:title" content="In or out?">
-<meta property="og:description" content="Real close calls at the line. Make the call, then see it in 3D.">
-<meta property="og:image" content="https://tennissim.darioushclapp.com/card.jpg">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preload" href="unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<title>Tennis Line Calls: close bounces rebuilt in 3D</title>
+<meta name="description" content="Measures from ordinary film whether a tennis ball touched the line, and shows the bounce in 3D.">
+<link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="site.css">
+<script type="module" src="app.js"></script>
 </head>
 <body>
-<canvas id="court" aria-hidden="true"></canvas>
-
-<main id="page">
-<section id="hero">
-  <h1>In or out?</h1>
-  <p>Real close calls. Make the call, then look again in 3D.</p>
-  <div class="row">
-    <button type="button" id="game" class="main">Play</button>
-    <label class="file"><input type="file" id="pick" accept="video/*,.mp4,.mov,.m4v,.webm"><span>Your own clip</span></label>
+<header class="bar"><div class="wrap">
+  <a class="name" href="#top">Tennis Line Calls</a>
+  <a href="#demo">Demo</a><a href="#built">How it's built</a><a href="#uses">Uses</a><a href="#results">Results</a>
+  <a href="https://github.com/dsclapp6/tennis-line-detection">Code</a>
+</div></header>
+<main id="top">
+  <div class="wrap intro">
+    <h1>Tennis Line Calls</h1>
+    <p>Turns film of a close bounce into a 3D replay, and measures how far the ball landed from the line.</p>
+    <p class="note">In tennis, a ball that touches any part of the line is in. These balls were tossed onto a clay court for a film shoot, and the marks they left in the clay are a check on the measurement.</p>
   </div>
-</section>
-
-<section id="rally" aria-label="The rally">
-  <div id="stage">
-    <video id="video" muted playsinline preload="auto" aria-label="The clip, with the court, ball and bounces marked"></video>
-    <canvas id="over" aria-hidden="true"></canvas>
-    <button type="button" class="dot" id="c0" aria-label="Near left corner of the court"></button>
-    <button type="button" class="dot" id="c1" aria-label="Near right corner of the court"></button>
-    <button type="button" class="dot" id="c2" aria-label="Far right corner of the court"></button>
-    <button type="button" class="dot" id="c3" aria-label="Far left corner of the court"></button>
-    <div id="oops" hidden><h2></h2><p></p></div>
-  </div>
-  <div id="line">
-    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Place in the rally">
-    <ol id="bounces" aria-label="Calls"></ol>
-  </div>
-  <div class="row">
-    <p id="status" role="status">Drag the ball. Tap a call.</p>
-    <button type="button" id="go" class="main" hidden>Read from here</button>
-    <button type="button" id="stop" hidden>Stop</button>
-    <button type="button" id="play">Play</button>
-    <label id="lines" hidden><input type="checkbox" id="singles"> Singles lines</label>
-    <button type="button" id="fix" hidden>Fix the court</button>
-    <button type="button" id="fixok" class="main" hidden>Use these corners</button>
-    <button type="button" id="fixno" hidden>Cancel</button>
-    <button type="button" id="another" hidden>Another clip</button>
-  </div>
-</section>
+  <section id="demo" class="wrap" aria-label="Demo">
+    <ul class="clips" id="clips"></ul>
+    <div class="pair">
+      <div class="stage" id="film">
+        <video id="video" muted playsinline aria-label="The bounce, filmed"></video>
+        <img id="mark" alt="The clay after the bounce, seen from straight above, with the change since before the bounce made stronger" hidden>
+        <canvas class="over" id="over"></canvas>
+        <p class="wait" id="wait" role="status">Loading</p>
+      </div>
+      <div class="stage" id="right">
+        <canvas id="space" aria-label="The same bounce in 3D. Drag to look around."></canvas>
+        <p class="wait" id="nospace" hidden>This browser cannot draw the 3D view.</p>
+        <div class="ask" id="ask">
+          <div id="prompt">
+            <h2>Follow the ball in the ring</h2>
+            <p>It plays once, at full speed.<span id="enters"> The ball comes in from the edge, where the ring is.</span></p>
+            <button class="btn main" type="button" id="watch">Play the bounce</button>
+          </div>
+          <div id="question" hidden>
+            <h2>Did it touch the line?</h2>
+            <p>Make your best guess. You get a slow 3D replay next.</p>
+            <div class="row"><button class="btn main" type="button" data-call="touched">It touched</button><button class="btn main" type="button" data-call="missed">It missed</button></div>
+            <button class="btn" type="button" id="replay">Play it again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="under">
+      <div class="tabs" id="lefts" role="group" aria-label="Left picture" hidden><button type="button" data-left="mark" aria-pressed="true">Mark in the clay</button><button type="button" data-left="film" aria-pressed="false">Film</button></div>
+      <div class="controls" id="controls"></div>
+      <div class="tabs" id="views" role="group" aria-label="3D view" hidden><button type="button" data-view="behind" aria-pressed="true">Behind the line</button><button type="button" data-view="side" aria-pressed="false">Side-on</button><button type="button" data-view="down" aria-pressed="false">Straight down</button></div>
+    </div>
+    <div class="call">
+      <div id="again" class="row" hidden><strong>Look closely, then call it again. Did it touch the line?</strong><button class="btn main" type="button" data-call="touched">It touched</button><button class="btn main" type="button" data-call="missed">It missed</button></div>
+      <div id="answer" hidden>
+        <div><h2 id="verdict" tabindex="-1"></h2><p><span id="measured"></span> <span id="yours"></span></p><p id="clay"></p></div>
+        <button class="btn main" type="button" id="next">Next ball</button>
+      </div>
+    </div>
+    <noscript><p>This demo needs JavaScript.</p></noscript>
+  </section>
+  <section id="built" class="wrap">
+    <h2>How it's built</h2>
+    <ol class="steps">
+      <li><img src="steps/1.jpg" width="800" height="500" loading="lazy" alt="One film frame on the left with balls in the air, and the same court on the right with every ball gone"><h3>Hold the court still</h3><p>The camera was handheld. Every frame is lined up with the next by matching specks in the clay, and averaging many frames makes the moving balls vanish.</p></li>
+      <li><img src="steps/2.jpg" width="800" height="500" loading="lazy" alt="Blue outlines drawn over the two lines, the resting balls and their shadows"><h3>Find the camera and the sun</h3><p>The two sidelines are 1.37 m apart by rule. Those lines, and balls lying still with their shadows, fix where the camera was and where the sunlight came from.</p></li>
+      <li><img src="steps/3.jpg" width="800" height="500" loading="lazy" alt="A ball in the air and its shadow, each outlined in dots, with the fitted flight drawn as a line"><h3>Follow the ball and its shadow</h3><p>The camera gives one direction to the ball and the sun gives a second, so one film frame is enough to place it in 3D. A flight with gravity and one bounce is then fitted to ten frames.</p></li>
+      <li><img src="steps/4.jpg" width="800" height="500" loading="lazy" alt="Gray picture of the ground from above, with a rough patch at the line where the clay changed"><h3>Check it against the clay</h3><p>The court before the bounce is compared with the court well after it. The mark that stays behind gives a second measurement of where the ball landed.</p></li>
+    </ol>
+    <p>All of the measuring code is my own, and no trained model is used. It is written in Python with NumPy, SciPy and OpenCV. The 3D view uses three.js. Everything on this page was computed beforehand from the film, and the ball's color and seam are drawn for looks.</p>
+  </section>
+  <section id="uses" class="wrap">
+    <h2>What it's for</h2>
+    <div class="uses">
+      <div><h3>Settling a call</h3><p>A club match could be reviewed from a single camera on a sunny day. It would need a fixed camera close to the line and a faster shutter, because served balls move far quicker than these.</p></div>
+      <div><h3>Teaching line judges</h3><p>Trainees can call a bounce at full speed and then see how it looked from the line. This page already works that way.</p></div>
+      <div><h3>Measuring from old film</h3><p>Any object of known size with a sharp shadow can be placed in 3D from one camera. That is useful when nobody can film the event again.</p></div>
+    </div>
+  </section>
+  <section id="results" class="wrap">
+    <h2>How well it works</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Ball</th><th>Distance from line, mm</th><th>Verdict</th><th>Clay mark minus film, mm</th></tr></thead>
+      <tbody>
+        <tr><td>Ball 1</td><td>−33.3</td><td>Touched</td><td>−7.0 (outside the first error estimate)</td></tr>
+        <tr><td>Not in the demo</td><td>−17.9</td><td>Touched</td><td>+0.9</td></tr>
+        <tr><td>Not in the demo</td><td>−16.2</td><td>Touched</td><td>−0.6</td></tr>
+        <tr><td>Ball 4</td><td>−16.1</td><td>Touched</td><td>+0.8</td></tr>
+        <tr><td>Not in the demo</td><td>−14.7</td><td>Touched</td><td>+1.9</td></tr>
+        <tr><td>Not in the demo</td><td>−12.0</td><td>Touched</td><td>+1.7</td></tr>
+        <tr><td>Ball 2</td><td>−3.5</td><td>Too close to call</td><td>+2.2</td></tr>
+        <tr><td>Ball 5</td><td>+7.9</td><td>Probably out</td><td>+8.8 (outside the first error estimate)</td></tr>
+        <tr><td>Ball 3</td><td>+103.4</td><td>Missed</td><td>+2.2</td></tr>
+      </tbody>
+    </table></div>
+    <ul class="plain">
+      <li>A negative distance means the ball overlapped the line. The last column is how far the middle of the clay mark was from the landing spot measured on film, across the line.</li>
+      <li>The error on every distance is 10 mm. It comes from the first eight balls: their clay marks differ from the film by 4.2 mm on average (root mean square), and the error allows for having only eight. Ball 3 was added later and plays no part in it.</li>
+      <li>A ball counts as touched or missed when its distance is larger than that error. Between half the error and the full error the verdict is "probably". Below half it is too close to call.</li>
+      <li>I changed the way the clay marks are measured twice after seeing results, so the marks are a check made afterwards and not a blind test. For ball 3 I also left out the pixels its own shadow crossed, after a first try found the shadow instead of the mark.</li>
+      <li>Two marks fell outside the error I had first worked out from the film alone, which is why the error is now wider. The marks of balls 3 and 5 are faint and move by about 10 mm when measured again. The one beside ball 5 cannot settle that call, and ball 3 missed by far more than that.</li>
+      <li>All nine balls were tossed in low sun and landed slowly. Served balls, cloudy days and other courts have not been tested.</li>
+    </ul>
+  </section>
 </main>
-
-<footer id="foot"><a href="https://github.com/dsclapp6/tennis-line-detection">GitHub</a> <a href="about.html">About</a> <a href="https://darioushclapp.com">darioushclapp.com</a></footer>
-
-<section id="call" role="dialog" aria-modal="true" aria-labelledby="word" hidden>
-  <video id="clipv" muted playsinline preload="auto" aria-label="The clip" hidden></video>
-  <header>
-    <h2 id="word" tabindex="-1"></h2>
-    <p id="by" role="status"></p>
-  </header>
-  <div id="flat"></div>
-  <figure id="real" hidden><img alt="The real frame at contact, enlarged" width="1280" height="720"><svg viewBox="0 0 1280 720" aria-hidden="true"></svg></figure>
-  <div class="controls">
-    <div id="when" hidden><input type="range" id="t" min="-300" max="150" step="2" value="-60" aria-label="Time from the bounce"><output id="ms" for="t"></output></div>
-    <div class="row" id="answers"></div>
-  </div>
-</section>
-<div id="flood" aria-hidden="true"><b></b></div>
-<div id="drop" aria-hidden="true">Drop it on the line</div>
-<noscript><p>This page needs JavaScript.</p></noscript>
-<script type="module" src="app.js"></script>
+<footer><div class="wrap">
+  <nav><a href="https://darioushclapp.com">darioushclapp.com</a><a href="https://github.com/dsclapp6/tennis-line-detection">Code on GitHub</a><a href="licenses.txt">Licenses</a></nav>
+  <p>Film: <a href="https://www.pexels.com/video/tennis-balls-bouncing-on-clay-court-5740599/">Tennis Balls Bouncing on Clay Court</a> by cottonbro studio and <a href="https://www.pexels.com/video/tennis-balls-bouncing-5740606/">Tennis Balls Bouncing</a>, both from Pexels. Cropped, held steady and played at the speed they were shot.</p>
+</div></footer>
 </body>
 </html>

@@ -1,0 +1,90 @@
+{
+ "difference_rms_mm": 4.2,
+ "mark_repeat_rms_mm": 4.4,
+ "landing_error_mm": 10,
+ "marks": {
+  "A": {
+   "mark_minus_fit_mm": 0.8,
+   "repeat_mm": 2.8,
+   "along_mm": 3.5,
+   "from_mm": -31,
+   "to_mm": 44,
+   "stands_out": 2.8
+  },
+  "B": {
+   "mark_minus_fit_mm": -0.6,
+   "repeat_mm": 1.7,
+   "along_mm": 10.3,
+   "from_mm": -42,
+   "to_mm": 33,
+   "stands_out": 1.8
+  },
+  "C": {
+   "mark_minus_fit_mm": 1.7,
+   "repeat_mm": 2.0,
+   "along_mm": 0.5,
+   "from_mm": -28,
+   "to_mm": 37,
+   "stands_out": 1.7
+  },
+  "D": {
+   "mark_minus_fit_mm": -7.0,
+   "repeat_mm": 3.0,
+   "along_mm": -5.7,
+   "from_mm": -46,
+   "to_mm": 21,
+   "stands_out": 1.8
+  },
+  "E": {
+   "mark_minus_fit_mm": 0.9,
+   "repeat_mm": 3.6,
+   "along_mm": 2.2,
+   "from_mm": -25,
+   "to_mm": 18,
+   "stands_out": 1.6
+  },
+  "F": {
+   "mark_minus_fit_mm": 1.9,
+   "repeat_mm": 1.6,
+   "along_mm": 2.7,
+   "from_mm": -21,
+   "to_mm": 26,
+   "stands_out": 2.3
+  },
+  "H": {
+   "mark_minus_fit_mm": 2.2,
+   "repeat_mm": 5.0,
+   "along_mm": -5.2,
+   "from_mm": -17,
+   "to_mm": 20,
+   "stands_out": 2.8
+  },
+  "I": {
+   "mark_minus_fit_mm": 8.8,
+   "repeat_mm": 9.6,
+   "along_mm": 5.4,
+   "from_mm": -12,
+   "to_mm": 53,
+   "stands_out": 1.6
+  },
+  "J": {
+   "mark_minus_fit_mm": 2.2,
+   "repeat_mm": 10.6,
+   "along_mm": 3.0,
+   "from_mm": -15,
+   "to_mm": 18,
+   "stands_out": 0.4
+  }
+ },
+ "verdicts": {
+  "A": "touched",
+  "B": "touched",
+  "C": "touched",
+  "D": "touched",
+  "E": "touched",
+  "F": "touched",
+  "H": "close",
+  "I": "probably missed",
+  "J": "missed"
+ }
+}

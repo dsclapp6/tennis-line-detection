@@ -11,7 +11,7 @@ cameras could get, if the software did the hard part.
 The goal was more than an answer. The program also had to know **how wrong it might be**, and say "too close to call"
 when it couldn't be sure.
 
-Everything below was built and tested on **simulated video**: a small program films an imaginary bounce, so the true
+The first part of this log was built and tested on **simulated video**: a small program films an imaginary bounce, so the true
 answer is always known. A real court will be harder.
 
 ## How it works, in everyday terms
@@ -31,7 +31,7 @@ Then comes the bounce. A ball touches the ground for around five thousandths of 
 the camera usually misses the exact moment. So the program doesn't look for the bounce in a picture. It fits the flight
 in and the flight out, and works out where the two must meet.
 
-![Three camera views, the bounce mark and the call](demo/still.jpg)
+![Three camera views, the bounce mark and the call](multicam/demo/still.jpg)
 
 ## What went wrong
 
@@ -71,7 +71,7 @@ Easy to fix, and a good reminder that the test equipment needs testing too.
 ### The first replay looked home-made
 
 The first 3D replay drew a flat court and a plain sphere. It was accurate but dull. The net and ball are now
-ready-made models under open licenses ([credits](assets/CREDITS.md)). The court lines, the ball's path and the mark are
+ready-made models under open licenses ([credits](multicam/assets/CREDITS.md)). The court lines, the ball's path and the mark are
 still calculated, so nothing decorative can move the call. The net model was the wrong height, so it was reshaped
 to the rulebook's 1.07 m at the posts and 0.914 m in the middle.
 
@@ -103,8 +103,8 @@ meeting at the ball.
 ## One ordinary video
 
 Three cameras and printed markers are a lot to ask. Most people have one clip, filmed from behind the court. So the
-second half of this project is a [web page](https://tennissim.darioushclapp.com) that calls the bounces in a clip like
-that, and runs entirely in the browser.
+second version of this project was a web page that called the bounces in a clip like that, and ran entirely in the browser.
+It has since been replaced.
 
 With one camera there is no second line of sight. Two other facts fill the gap. Every tennis court has the same
 measurements, so the painted lines show where the camera stands. And a ball in the air can only fall one way, so the
@@ -177,6 +177,83 @@ Smaller fixes on the way: the ball finder took the ball's shadow as part of the 
 camera, so it now keeps only the bright part. A fast second click during the big IN/OUT wipe could cancel the next wipe
 and leave the page stuck; the newest wipe now owns the screen.
 
+## Film of real bounces, with the answer in the clay
+
+The page above still had a weak spot: the closest ball was 26 cm from the line, and the 3D could not settle the calls.
+The point of the project is a really close call that a visitor can walk around in slow motion. So the page was rebuilt
+from nothing around two stock films of tennis balls dropping onto a clay court. They are 4K, sharp, sunny, and some of the
+balls land on the line. Best of all, clay keeps a mark, so there is an answer that does not come from my program.
+
+### The sun is the second camera
+
+One camera cannot tell a small near ball from a big far one. But in bright sun every ball also has a shadow, and the
+sunlight arrives from one known direction. A ball and its shadow in one picture fix the ball in space, the way two
+cameras would. The two sidelines, 1.37 m apart by the rules, set the scale. The cameras, the sun, the ball size, the
+width of the line and every flight are solved together.
+
+The films play at 25 frames a second, but the balls fell far too slowly for that. Gravity says they were shot at 50, so
+the clips on the page are played at 50.
+
+### Which ball?
+
+Several balls fall at once, and at first the program paired balls with the wrong shadows. Now four rough clicks per bounce
+say which ball is meant. They only choose the ball. The fit replaces them with outlines it finds itself.
+
+### Saving the answers before looking
+
+The measured gaps were written to a file before the marks in the clay were measured. The gaps have stayed within 1.5 mm
+of that file. Several things about the check still need saying:
+
+- The first plus-or-minus values were wrong. They included test fits that used only the ball or only the shadow, and
+  neither can fix a position alone. I changed how the plus or minus is worked out, once, before measuring the marks. The gaps
+  did not change.
+- I had already seen the dust fly up in the film, and by eye I thought two of the balls had missed. I was wrong: I had
+  taken the dust's shadow for the dust. The lasting marks showed that both had touched, as the fit had said.
+- I changed the way the marks are measured twice after seeing results. For ball I the "after" frames had another ball
+  in them, which put the mark 45 mm away, so I chose clear frames for balls H and I. And a small change along the whole length of
+  the tape pulled the marks towards it, so what is the same all along the line is now taken off for every ball.
+
+So the marks are a check made afterwards and not a blind test.
+
+One bounce was dropped. Its shadow fell partly in shade, and its plus or minus came out at 36 mm. A resting ball that
+helps to place the camera was dropped too, because its shadow ran into a bigger one.
+
+### The error was too small
+
+The fit gave its own plus or minus for each ball, 4 to 7 mm. For a while I thought all eight marks agreed with the film
+within 7 mm. That was wrong: ball I's mark is 8.8 mm away, and two of the eight marks fell outside the fit's own range.
+
+The error now comes from the marks. They differ from the film by 4.2 mm (root mean square), which with only eight balls
+makes a 95% range of 10 mm. The marks are uncertain themselves. Measuring them again from half the frames, or from a shifted
+search window, moves them by about 4.4 mm. That is as large as the differences, so subtracting it would have
+left almost nothing. I left it in. The fit itself was not touched.
+
+One rule then gives every verdict. Beyond the error is a clear call, between half the error and the whole error is "probably",
+and less than half is too close to call. Ball I, 7.9 mm off the line, came out as "probably out". Its mark is too faint and
+too close to the tape to settle it, and the page says so.
+
+### A clear miss
+
+Eight balls gave six touches and two hard calls, so nothing on the page ever plainly missed. I went through every bounce
+in both films for one that landed a little further out. Only one could be measured, and it is 10 cm from the line.
+
+Its mark took several tries. The ball's own shadow crosses the spot, and the search kept finding the shadow, about
+50 mm away. Leaving out shadowed pixels put the mark 2 mm from the film's answer. I was looking at the results while doing that, and
+the mark is weaker than other changes near it, so it proves little. This ball has no part in setting the error, and a miss
+of 10 cm is not in doubt.
+
+### One bounce per clip
+
+The ring on the page left the ball near the ends of some clips. The fitted flight has one bounce in it, and the balls kept
+bouncing. Each clip now stops short of the bounce before and the bounce after. That also makes the question clear, since
+only one landing is shown. Ball 5 was bouncing so low that its clip lasts a fifth of a second.
+
+### Tidying up
+
+The old page read a visitor's own clip in the browser and was about 10 cm off at best. That is no use for a close call, so
+it is gone, along with its ball-finding network. The several-camera program in simulation is still here, in
+[`multicam/`](multicam). Everything in this log before "One ordinary video" is about that one.
+
 ## What it taught
 
 - **Solve for everything at once.** Finding the cameras, then the clocks, then the ball lets each step inherit the last
@@ -186,8 +263,10 @@ and leave the page stuck; the newest wipe now owns the screen.
 - **An honest "don't know" is worth a lot.** In 100 bounces, serves included, there were no wrong calls and 24 "too close
   to call". All 24 were within 7 mm of the edge.
 - **A simulator is only as good as its flaws.** Blur, noise, flicker and clocks that disagree had to be put in on purpose.
+- **Look for an answer you did not make yourself.** The marks in the clay showed that my own error
+  estimate was too small.
 
 ## What's next
 
+- One fixed camera with a fast shutter at a real match, with served balls. (still open)
 - Three real cameras on a real court. (still open)
-- Service boxes, so that serves are judged by the right lines. (still open)

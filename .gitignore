@@ -1,8 +1,6 @@
 .venv/
 __pycache__/
 .DS_Store
-/clips/
-/bench/
-/single/patches/
-/rounds/src
-/rounds/work/
+/work/
+/multicam/clips/
+/multicam/bench/

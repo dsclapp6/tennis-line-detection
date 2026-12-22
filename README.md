@@ -1,199 +1,111 @@
-# Tennis Line Detection
+# Tennis Line Calls
 
-Finds where a tennis ball bounced from two or three videos and calls it in, out or too close to call.
+Turns film of a close bounce into a 3D replay, and measures how far the ball landed from the line.
 
-<a href="demo/demo.mp4"><img src="demo/demo.webp" width="100%" alt="Simulated footage. Three cameras sight a 173 km/h ball, a 3D replay follows it down, and the call is in by 19 mm, plus or minus 10."></a>
+![The page: film of a bounce on the left, the same bounce in 3D on the right, and two buttons to call it](docs/page.jpg)
 
-The replay follows the ball's measured path, then looks straight down at the mark it left. The yellow band is the margin
-of error. If it crosses the line's outer edge, the call is "too close to call". Click for the full video.
+The page shows five real bounces on a clay court. You watch each one at full speed and call it, go through it slowly
+beside a 3D version, call it again, and then see the measured distance and its error. The site is offline at the moment.
+To see the page on your own machine:
 
-**[Try it on one clip in your browser.](https://tennissim.darioushclapp.com)** The website is a simpler version, with
-[its own numbers](#the-website).
+```bash
+python3 -m http.server 8000 --directory web
+```
 
-**The footage is simulated.** A program in this repository films an imaginary bounce, and the caller sees only the
-video files. That makes it possible to check every answer against the truth. **It has not been tested on a real court**,
-and real footage should be expected to be less accurate.
+Then open http://localhost:8000.
 
 ## How it works
 
-<p>
-<picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/how-it-works-phone-dark.webp">
-  <source media="(max-width: 600px)" srcset="docs/how-it-works-phone-light.webp">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/how-it-works-dark.webp">
-  <img src="docs/how-it-works-light.webp" width="100%" alt="Five steps on simulated footage. Calibrate: six markers found on the ground. Sync: the same flash seen at three different times. Find the ball: its pixels, and how much of each is ball. Fit the bounce: lines from three cameras meet along one path. Call: the mark reaches 19 mm past the line's outer edge, give or take 10, so it is in.">
-</picture>
-</p>
+One camera cannot tell a small ball nearby from a big one far away. In bright sun every ball also has a shadow, and the
+sunlight arrives from one known direction, so a ball and its shadow together fix the ball in space.
 
-1. **Calibrate.** A printed pattern shows how each lens bends the picture. Markers at measured spots on the ground show
-   where each camera stands.
-2. **Sync.** The cameras start at different moments. A flash or a clap lines up their clocks roughly, and the ball itself
-   lines them up to a small fraction of a frame.
-3. **Find the ball.** For each pixel the program works out how much of it is covered by ball, separately from how
-   brightly it is lit. Otherwise the sunny side would drag the measured position sideways.
-4. **Fit the bounce.** Each camera gives one line of sight, and the ball is where they cross. One fit covers the flight in, the squash on the ground and
-   the flight out, because the bounce itself happens between two frames.
-5. **Call.** A ball is in if any part of its mark touches the line. The fit carries the uncertainty of everything above,
-   and that becomes the margin of error.
+| | |
+|---|---|
+| ![One frame, and the same court with the balls gone](web/steps/1.jpg) | **1. Hold the court still.** The camera was handheld. Every frame is lined up with the next by matching specks in the clay. Averaging many frames makes the moving balls vanish. |
+| ![Outlines over the lines, resting balls and shadows](web/steps/2.jpg) | **2. Find the camera and the sun.** The two sidelines are 1.37 m apart by rule. Those lines, and balls lying still with their shadows, fix where the camera was and where the sunlight came from. |
+| ![A ball and its shadow outlined, with the fitted flight](web/steps/3.jpg) | **3. Follow the ball and its shadow.** Their outlines are found in five frames on each side of the bounce. A flight with gravity and one bounce is fitted to them. All the flights, the cameras, the sun, the ball size and the line are solved together. |
+| ![The ground from above, with a rough patch where the clay changed](web/steps/4.jpg) | **4. Check it against the clay.** The court before the bounce is compared with the court well after it. The mark that stays behind is a second measurement of where the ball landed. |
 
-## Try it
+A ball is on the ground for about 5 thousandths of a second, and a film frame lasts 20. The moment of contact is
+therefore calculated from the flight before and after it. The size of the flattened patch is calculated from the ball's
+speed with a simple spring model.
 
-Needs Python 3.13 and a graphics chip (any recent Mac or PC) for the replay.
+No trained model is used. The measuring code is my own, written in Python with NumPy, SciPy, OpenCV and PyAV. The 3D view
+uses three.js.
+
+## Results
+
+Negative means the ball overlapped the line. **The error on every distance is 10 mm.**
+
+| ball | distance from line | verdict | clay mark minus film | the mark, measured again, moves by |
+|---|---|---|---|---|
+| D (ball 1 on the page) | −33.3 mm | touched | −7.0 mm (outside the first error estimate) | 3.0 mm |
+| E | −17.9 mm | touched | +0.9 mm | 3.6 mm |
+| B | −16.2 mm | touched | −0.6 mm | 1.7 mm |
+| A (ball 4 on the page) | −16.1 mm | touched | +0.8 mm | 2.8 mm |
+| F | −14.7 mm | touched | +1.9 mm | 1.6 mm |
+| C | −12.0 mm | touched | +1.7 mm | 2.0 mm |
+| H (ball 2 on the page) | −3.5 mm | too close to call | +2.2 mm | 5.0 mm |
+| I (ball 5 on the page) | +7.9 mm | probably out | +8.8 mm (outside the first error estimate) | 9.6 mm |
+| J (ball 3 on the page) | +103.4 mm | missed | +2.2 mm | 10.6 mm |
+
+- **Where 10 mm comes from.** On the first eight balls the clay marks differ from the film by 4.2 mm (root mean square).
+  Allowing for having only eight, that gives a 95% range of 10 mm. The marks have an error of their own, about 4.4 mm,
+  and it is not subtracted, so the film gets the blame for all of the difference.
+- **The verdict rule.** Beyond 10 mm the ball touched or missed. Between 5 and 10 mm it "probably" did. Below 5 mm it is
+  too close to call.
+- **The marks are not a blind test.** I changed the way the clay marks are measured twice after seeing results, so the
+  marks are a check made afterwards. The distances from the film were saved first and that fit was not adjusted to the marks.
+- **Ball J was added last,** because the page needed a clear miss. It plays no part in setting the error. Its first mark
+  was wrong because the ball's own shadow crossed the spot, so shadowed pixels are left out for that ball. The mark is
+  faint, and other changes nearby are stronger, so it says little. A miss of 103 mm does not depend on it.
+- **Ball I's mark cannot settle its call.** It is faint and close to the line.
+- **Not tested:** served balls, cloudy days, other courts. All nine balls were tossed for a film shoot and fell slowly.
+  The method needs hard sunlight and a visible shadow.
+
+### How the clips were chosen
+
+Both films were picked because they are sharp, sunny and show balls landing on or near a line. The first eight balls
+are bounces close to a line where the ball and its shadow could both be followed. One more was dropped because its shadow
+fell partly in shade and its error came out at 36 mm. The page shows five of the nine: two that touched, the two hardest
+calls, and the only clear miss that could be measured.
+
+## Run it
+
+Needs Python 3.13 and about 1 GB of disk space.
 
 ```bash
 git clone https://github.com/dsclapp6/tennis-line-detection.git
 cd tennis-line-detection
 python3.13 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python synth.py clips/demo
-.venv/bin/python call.py clips/demo
 ```
 
-The last command prints the call and writes `replay.mp4`, `replay.png` and `report.json` into `clips/demo`.
-On a Mac, OpenCV and PyAV each bring their own copy of the same video library, so the first lines may be `objc` warnings about
-duplicate classes. They have caused no trouble in any test here.
+Then run these in order. The first downloads the two films from Pexels.
 
 | command | what it does |
 |---|---|
-| `.venv/bin/python selfcheck.py` | checks every stage against known truth |
-| `.venv/bin/python call.py <folder> --no-replay` | the call only, without drawing the replay |
-| `.venv/bin/python board.py` | makes the printable targets in [`print/`](print) |
-| `.venv/bin/python click.py <clip>` | mark the ground points by hand, if a marker can't be read |
-| `.venv/bin/python bench.py run`, then `report` | repeats the accuracy tables; slow, and resumes if stopped |
+| `.venv/bin/python pipeline/footage.py` | downloads the films and unpacks the frames |
+| `.venv/bin/python pipeline/ground.py` | holds the court still |
+| `.venv/bin/python pipeline/calibrate.py` | first estimate of the cameras and the sun |
+| `.venv/bin/python pipeline/bounce.py` | measures every bounce, writes `results.json` |
+| `.venv/bin/python pipeline/clay.py` | measures the marks, sets the error, writes `clay.json` |
+| `.venv/bin/python pipeline/export.py` | makes the clips and pictures in `web/` |
+| `.venv/bin/python pipeline/selfcheck.py` | checks the math on made-up flights, and that the page matches the results |
 
-To film your own bounce, follow the [filming guide](docs/filming.md).
+Which ball is meant is set by hand in `pipeline/bounces.json`, with a rough click on the ball and its shadow in four frames.
+On a Mac, OpenCV and PyAV each bring a copy of the same video library, and the first lines may be `objc` warnings about it.
 
-## Accuracy and limits
+## Also here
 
-On 100 simulated bounces, from slow shots to fast serves, there were no wrong calls.
-
-<p>
-<picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/calls-phone-dark.svg">
-  <source media="(max-width: 600px)" srcset="docs/calls-phone-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/calls-dark.svg">
-  <img src="docs/calls-light.svg" width="100%" alt="Each simulated bounce as a dot at its true distance from the line's outer edge. Every bounce called out was out and every bounce called in was in. The 24 that were too close to call all lie within 7 mm of the edge.">
-</picture>
-</p>
-
-Speeds are at the bounce.
-
-| | 60 slower bounces, 21 to 58 km/h | 40 serve-speed bounces, 105 to 199 km/h |
-|---|---|---|
-| typical (median) error | 1.1 mm | 1.3 mm |
-| 95% of errors under | 3.2 mm | 5.3 mm |
-| worst error | 3.7 mm | 6.1 mm |
-| true answer inside the stated range | 60 of 60 | 40 of 40 |
-
-| true distance from the line | bounces | right | wrong | too close to call |
-|---|---|---|---|---|
-| under 7 mm | 26 | 2 | 0 | 24 |
-| 7 to 13 mm | 13 | 13 | 0 | 0 |
-| 13 to 25 mm | 25 | 25 | 0 | 0 |
-| 25 to 40 mm | 12 | 12 | 0 | 0 |
-| over 40 mm | 24 | 24 | 0 | 0 |
-| **real court** | 0 | not tested | not tested | not tested |
-
-- **Speed limit:** nothing above 199 km/h at the bounce was tested, and nothing between 58 and 105.
-- No wrong calls in 100 does not mean never. The true rate could still be a few percent.
-- A few noise settings were adjusted after looking at early simulated bounces like these, and the slower ones lean
-  0.5 mm towards "in".
-- The simulator leaves out stabilization, focus shifts, tripod shake, a fuzzy ball and wind.
-- How far the ball squashes is calculated from its speed with a simple spring model, not measured. The margin allows for
-  that formula being 15% off. If the real mark is 20% smaller or larger, the typical error grows to 3 to 4.4 mm and the
-  range still held the truth at least 92% of the time.
-- The range depends on the shot. A hard ball crossing the line at an angle leaves a long mark: one simulated serve that
-  truly landed 12 mm in came out as 10 mm, plus or minus 10, and was too close to call.
-- It looks for a yellow ball, and calls the first bounce that every camera sees. The cameras must not move.
-- The replay always shows the line as a baseline, with the net 11.885 m away. Only the bounce and its distance to the line are measured.
-
-[More measurements](docs/measurements.md): two cameras against three, a wrong mark size, and our parts against OpenCV's.
-
-## The website
-
-[tennissim.darioushclapp.com](https://tennissim.darioushclapp.com) does this with **one ordinary clip**, filmed from
-behind the court, in the browser. The painted lines give the camera's position, a small neural network finds the ball,
-and gravity turns its path into 3D. One camera is far less exact than three, so the distances come in centimeters, and
-each has its own plus or minus.
-
-It was tuned on clips from five broadcast matches, then scored once on 43 clips from five other matches, against hand
-marks:
-
-| on 43 unseen clips | |
-|---|---|
-| bounces found | 219 of 263 (83%) |
-| bounces reported that weren't there | 6 |
-| landing spot, typical (median) distance from the hand mark | 10 cm |
-| 95% of distances under | 31 cm |
-| hand mark inside the stated range | 99% |
-
-The hand marks are clicks on a video frame, and they were put on the court with the program's own court fit. So these
-distances leave out any error in finding the court, which was checked separately: a median of 1.6 pixels on 150 pictures.
-Nobody measured where these balls really landed.
-
-- **Filming:** from behind a baseline, high enough to see the whole court. Side views and courtside close-ups usually fail.
-- It misses balls that are blurred, hidden behind a player, or smaller than about 3 pixels.
-- Serves are judged against the whole court, not the service box.
-- It reads 20 seconds at a time.
-- A clip that was cut off while copying is refused at once. Damage in the middle of a complete file isn't noticed.
-- The first bounce on the page is drawn, not filmed.
-
-### The close calls
-
-The page opens on real bounces. A visitor watches each clip stop just after the bounce, calls it, looks again in a held 3D
-view (time slider, turn, zoom), and then gets the answer with a slow close-up and the real frame at contact.
-
-The clips come from Oleg Yunakov's films of Carlos Alcaraz against Wu Yibing at the 2026 US Open, shot from the stands in
-4K at 60 frames a second (Wikimedia Commons, CC BY-SA 4.0). That event used electronic line calling, and the net posts
-glow red on every out or fault call, a moment after the bounce. That light, not our program, is each round's answer:
-
-| clip | ball | answer and how it is known | our 3D, from the 4K frames |
-|---|---|---|---|
-| 13 | serve, far service line | in: posts stay dark and the point is played on | 48 cm in, ± 16 |
-| 9 | rally ball, far baseline | out: posts light red just after the bounce | 27 cm out, ± 16 |
-| 16 | rally ball, far baseline | out: posts light red just after the bounce | 26 cm out, ± 41: too close for our 3D |
-
-From the stands all three look as if they touched the line, because the camera looks along the court, so a ball
-just above the ground appears over paint that lies beyond it. In 3D they are a quarter to half a meter away. No closer calls turned up in the
-46 clips of this match that were checked: two other serves that looked on the line (clips 51 and 54) turned out, frame by frame, to have
-landed two frames earlier and 1.7 m inside, so they were dropped.
-
-The 3D is the page's own camera and flight fit (`flight.js`, `rally.js`), run by `rounds/fit.mjs` on ball positions
-that `rounds/measure.py` found on the 4K frames: the court lines are fitted to the paint (a quarter of a pixel typical),
-the handheld frames are registered onto the bounce frame, and the ball is the small bright patch that moved, starting
-from a hand-placed guess and checked by eye. The plus or minus is the page's usual one, with the camera's error set to
-one 4K pixel and each fit's own scatter. Nothing was adjusted towards the known answers. To rebuild: `rounds/get.sh`, then
-`rounds/measure.py`, `node rounds/fit.mjs`, `rounds/clips.py`.
-
-`web/` is the finished site, with no build step. `node single/score.mjs` scores its code on labeled matches.
-
-## The story
-
-The program's first error bars were confidently wrong, and the cause was half a pixel: [read the build log](BUILD_LOG.md).
+[`multicam/`](multicam) is the first version of this project: three cameras, high-speed bounces and a replay, tested on
+simulated video only. The [build log](BUILD_LOG.md) tells how one led to the other.
 
 ## Credits
 
-**Built here:** sync, ball finding and tracking, triangulation, the bounce and mark model, the joint fit and its margin
-of error, the call, the simulator and the replay.
+Film: [Tennis Balls Bouncing on Clay Court](https://www.pexels.com/video/tennis-balls-bouncing-on-clay-court-5740599/) by
+cottonbro studio and [Tennis Balls Bouncing](https://www.pexels.com/video/tennis-balls-bouncing-5740606/), both under the
+[Pexels License](https://www.pexels.com/license/). The films are cropped, held steady and played at the speed they were shot.
+[three.js](https://threejs.org) is MIT, and the Schibsted Grotesk font is OFL. Texts are in [`web/licenses.txt`](web/licenses.txt).
 
-**Built on:** [OpenCV](https://opencv.org) (Apache 2.0) reads the printed patterns and calibrates the lens.
-[SciPy](https://scipy.org) (BSD) runs the optimizer. [NumPy](https://numpy.org) (BSD) does the arithmetic.
-[PyAV](https://pyav.basswood-io.com) (BSD) reads and writes video. [pygfx](https://pygfx.org) (BSD) draws the 3D models.
-[Pillow](https://python-pillow.org) (MIT-CMU) and [Matplotlib](https://matplotlib.org) (BSD-style) draw text and the
-printable sheets.
-
-**Website:** [three.js](https://threejs.org) (MIT) draws the 3D. The fonts are Unbounded and Archivo (OFL). The close-call clips and stills are cut from
-[Carlos Alcaraz vs. Wu Yibing (2026 US Open)](https://commons.wikimedia.org/wiki/File:Carlos_Alcaraz_vs._Wu_Yibing_(2026_US_Open)_-_13.webm)
-by Oleg Yunakov (CC BY-SA 4.0; shortened, cropped, made smaller, without sound, and shared under the same licence).
-`single/sample.json` holds ball and court positions read from
-[Bella Cup 2019](https://commons.wikimedia.org/wiki/File:KOVINIC_-_PIGOSSI_vs_FALKOWSKA_-_KUBKA_-_Bella_Cup_2019_-_Quarterfinal_Double.webm)
-by KPSPORT.PL (CC BY 3.0) for a test. The court finding, ball network, tracking and calls are built here.
-The network was trained on labeled frames from two public research sets, TrackNet and RacketVision, which are not included.
-
-**3D models:** ball by Tentrox and net by RS (both CC BY 4.0, adapted); surroundings and asphalt from Poly Haven (CC0).
-[Details and changes](assets/CREDITS.md).
-
-The PyAV package that `pip` installs includes x264, which is GPL. Nothing from it is copied here, but anyone shipping
-this program *bundled with* that package would have to follow the GPL for the bundle.
-
-[MIT license](LICENSE).
+The code is under the [MIT license](LICENSE).
