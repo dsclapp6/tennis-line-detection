@@ -61,7 +61,7 @@ function measure(b) {
   if ($("size").width !== Math.round(wide * dpr) || $("size").height !== Math.round(high * dpr)) { $("size").width = Math.round(wide * dpr); $("size").height = Math.round(high * dpr); }
   pen.setTransform(dpr, 0, 0, dpr, 0, 0);
   pen.clearRect(0, 0, wide, high);
-  if (phase !== "answer" || !world) return;
+  if (phase !== "answer" || !world || world.back > 1.4) return;
   const y0 = b.contact[1], side = y0 > (b.tape[0] + b.tape[1]) / 2 ? 1 : -1, E = data.error_mm / 1000;
   const from = (side > 0 ? Math.max(...b.tape) : Math.min(...b.tape)) - y0, to = from + (side * b.gap_mm) / 1000, out = (0.42 * b.view) / 1000;
   const path = (points, close) => { pen.beginPath(); points.forEach((p, n) => pen[n ? "lineTo" : "moveTo"](...world.spot(...p))); if (close) pen.closePath(); };
@@ -79,7 +79,7 @@ function measure(b) {
   // A label sits just beyond a point, on the side away from the ball.
   const label = (text, x, y) => {
     const [px, py] = world.spot(x, y), [qx, qy] = world.spot(x * 1.1, y), far = Math.hypot(qx - px, qy - py) || 1, ux = (qx - px) / far, uy = (qy - py) / far;
-    pen.font = `700 ${wide < 450 ? 14 : 17}px Schibsted, sans-serif`;
+    pen.font = `700 ${wide < 450 ? 14 : 17}px Mona, sans-serif`;
     const w = pen.measureText(text).width + 12, h = wide < 450 ? 22 : 27, push = Math.min(w / 2 / Math.max(Math.abs(ux), 1e-6), h / 2 / Math.max(Math.abs(uy), 1e-6)) + 6;
     const cx = Math.min(wide - w / 2, Math.max(w / 2, px + ux * push)), cy = Math.min(high - h / 2, Math.max(h / 2, py + uy * push));
     pen.fillStyle = "#fff"; pen.fillRect(cx - w / 2, cy - h / 2, w, h);
@@ -93,22 +93,32 @@ const said = { touched: "it touched", missed: "it missed" };
 const fooled = { J: "The film is misleading because the ball is in the air each time it passes in front of the line." };
 function answer(b) {
   const g = Math.sign(b.gap_mm) * mm(b.gap_mm), E = data.error_mm, side = (x) => `${mm(x)} mm ${x < 0 ? "onto" : "short of"} the line`;
-  const range = `The best estimate is ${side(g)}, give or take ${E} mm, so it landed between ${side(g - E)} and ${side(g + E)}. The distance runs from the edge of the line to the ${g < 0 ? "far" : "near"} side of the blue circle.`;
+  const range = `The edge of the ball is measured ${side(g)}, give or take ${E} mm.`, where = "That is the distance from the edge of the line to the edge of the blue circle.";
   return {
-    touched: ["It touched the line.", `The ball reached ${mm(g)} mm over the line, give or take ${E} mm, measured from the edge of the line to the far side of the blue circle.`],
-    "probably touched": ["Probably touched.", range],
-    close: ["Too close to call.", range],
-    "probably missed": ["Probably out.", range],
-    missed: ["It missed the line.", `The gap was ${mm(g)} mm, give or take ${E} mm, measured from the edge of the line to the near side of the blue circle.`],
+    touched: ["It touched the line.", `The ball reached ${mm(g)} mm onto the line, give or take ${E} mm. ${where}`],
+    "probably touched": ["Probably touched.", `${range} ${where}`],
+    close: ["Too close to call.", `${range} The error reaches both sides of the edge, so this film can't settle it.`],
+    "probably missed": ["Probably out.", `${range} The error just reaches the line, so it isn't certain.`],
+    missed: ["It missed the line.", `The gap was ${mm(g)} mm, give or take ${E} mm. ${where}`],
   }[b.verdict];
 }
 function clay(b) {
   const at = "On the clay, the circle is where the film puts the ball.";
   if (b.verdict.startsWith("probably")) return `${at} The mark in the clay is too close to the tape to settle it.`;
-  return `${at} The mark is centered ${mm(b.clay_mm)} mm from it${b.clay_repeat_mm > data.error_mm / 2 ? `, but it is faint and moves ${mm(b.clay_repeat_mm)} mm when remeasured` : ""}.`;
+  return `${at} The mark is centered ${mm(b.clay_mm)} mm from it${b.clay_repeat_mm > data.error_mm / 2 ? `, but it is faint, so that is only a rough check` : ""}.`;
+}
+
+// Every ball called so far on one ruler: where it landed, how sure that is, and how the visitor did.
+function card() {
+  const done = data.bounces.map((b, n) => ({ b, n })).filter(({ n }) => calls[n].length > 1), clear = done.filter(({ b }) => b.verdict in said);
+  $("card").hidden = !done.length;
+  const right = (k) => clear.filter(({ b, n }) => calls[n][k] === b.verdict).length, E = data.error_mm, at = (mm) => `${((Math.max(-60, Math.min(120, mm)) + 60) / 180) * 100}%`;
+  $("score").textContent = clear.length ? `At full speed you got ${right(0)} of ${clear.length} right. After the 3D replay, ${right(1)} of ${clear.length}.` : "No clear call yet. A ball too close to the line can't be scored.";
+  $("ruler").innerHTML = done.map(({ b, n }) => `<li><span>Ball ${n + 1}</span><svg aria-hidden="true"><rect class="tape" x="0" y="0" width="${at(0)}" height="100%"/><rect class="doubt" x="${at(b.gap_mm - E)}" y="25%" width="${(2 * E / 180) * 100}%" height="50%"/><circle cx="${at(b.gap_mm)}" cy="50%" r="6"/></svg><b>${mm(b.gap_mm)} mm ${b.gap_mm < 0 ? "onto the line" : "outside"}</b></li>`).join("");
 }
 
 function picker() {
+  card();
   $("clips").innerHTML = data.bounces.map((b, n) => {
     const done = calls[n].length > 1 ? short[b.verdict] : "";
     return `<li><button type="button" data-n="${n}" aria-pressed="${n === i}"><img src="clips/${b.id}.jpg" alt="" width="480" height="360"><span>${done ? `${n + 1}: ${done}` : `Ball ${n + 1}`}</span></button></li>`;

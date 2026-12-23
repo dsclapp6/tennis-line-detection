@@ -2,10 +2,10 @@
 
 Turns film of a close bounce into a 3D replay, and measures how far the ball landed from the line.
 
-![The page after a call: the mark in the clay on the left, and on the right the ball in 3D with the measured distance and its error drawn on the court](docs/page.jpg)
+![The page during the slow replay: the film on the left with the ball ringed, and on the right the same ball in 3D above the line, with its measured flight drawn in white](docs/page.jpg)
 
 The page shows five real bounces on a clay court. You watch each one at full speed and call it, go through it slowly
-beside a 3D version, call it again, and then see the measured distance and its error. **[Try it: tennissim.darioushclapp.com](https://tennissim.darioushclapp.com)**
+beside a 3D version, call it again, and then see the measured distance and its error. A scorecard keeps your calls at full speed and after the replay. **[Try it: tennissim.darioushclapp.com](https://tennissim.darioushclapp.com)**
 To see the page on your own machine:
 
 ```bash
@@ -106,6 +106,6 @@ simulated video only. The [build log](BUILD_LOG.md) tells how one led to the oth
 Film: [Tennis Balls Bouncing on Clay Court](https://www.pexels.com/video/tennis-balls-bouncing-on-clay-court-5740599/) by
 cottonbro studio and [Tennis Balls Bouncing](https://www.pexels.com/video/tennis-balls-bouncing-5740606/), both under the
 [Pexels License](https://www.pexels.com/license/). The films are cropped, held steady and played at the speed they were shot.
-[three.js](https://threejs.org) is MIT, and the Schibsted Grotesk font is OFL. Texts are in [`web/licenses.txt`](web/licenses.txt).
+[three.js](https://threejs.org) is MIT, and the Mona Sans font is OFL. Texts are in [`web/licenses.txt`](web/licenses.txt).
 
 The code is under the [MIT license](LICENSE).

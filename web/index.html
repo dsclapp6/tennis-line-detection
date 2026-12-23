@@ -17,6 +17,7 @@
   <a href="https://github.com/dsclapp6/tennis-line-detection">Code</a>
 </div></header>
 <main id="top">
+  <div class="band">
   <div class="wrap intro">
     <h1>Tennis Line Calls</h1>
     <p>Turns film of a close bounce into a 3D replay, and measures how far the ball landed from the line.</p>
@@ -62,15 +63,22 @@
         <button class="btn main" type="button" id="next">Next ball</button>
       </div>
     </div>
+    <div class="card" id="card" hidden>
+      <h2>Your calls so far</h2>
+      <p id="score"></p>
+      <ol id="ruler"></ol>
+      <p class="key">The light part is the line. The circle is the edge of the ball's contact patch, and the bar around it is the 10 mm error.</p>
+    </div>
     <noscript><p>This demo needs JavaScript.</p></noscript>
   </section>
+  </div>
   <section id="built" class="wrap">
     <h2>How it's built</h2>
     <ol class="steps">
-      <li><img src="steps/1.jpg" width="800" height="500" loading="lazy" alt="One film frame on the left with balls in the air, and the same court on the right with every ball gone"><h3>Hold the court still</h3><p>The camera was handheld. Every frame is lined up with the next by matching specks in the clay, and averaging many frames makes the moving balls vanish.</p></li>
-      <li><img src="steps/2.jpg" width="800" height="500" loading="lazy" alt="Blue outlines drawn over the two lines, the resting balls and their shadows"><h3>Find the camera and the sun</h3><p>The two sidelines are 1.37 m apart by rule. Those lines, and balls lying still with their shadows, fix where the camera was and where the sunlight came from.</p></li>
-      <li><img src="steps/3.jpg" width="800" height="500" loading="lazy" alt="A ball in the air and its shadow, each outlined in dots, with the fitted flight drawn as a line"><h3>Follow the ball and its shadow</h3><p>The camera gives one direction to the ball and the sun gives a second, so one film frame is enough to place it in 3D. A flight with gravity and one bounce is then fitted to ten frames.</p></li>
-      <li><img src="steps/4.jpg" width="800" height="500" loading="lazy" alt="Gray picture of the ground from above, with a rough patch at the line where the clay changed"><h3>Check it against the clay</h3><p>The court before the bounce is compared with the court well after it. The mark that stays behind gives a second measurement of where the ball landed.</p></li>
+      <li><img src="steps/1.jpg" width="800" height="500" loading="lazy" alt="One film frame on the left with balls in the air, and the same court on the right with every ball gone"><div><h3>Hold the court still</h3><p>The camera was handheld. Every frame is lined up with the next by matching specks in the clay, and averaging many frames makes the moving balls vanish.</p></div></li>
+      <li><img src="steps/2.jpg" width="800" height="500" loading="lazy" alt="Blue outlines drawn over the two lines, the resting balls and their shadows"><div><h3>Find the camera and the sun</h3><p>The two sidelines are 1.37 m apart by rule. Those lines, and balls lying still with their shadows, fix where the camera was and where the sunlight came from.</p></div></li>
+      <li><img src="steps/3.jpg" width="800" height="500" loading="lazy" alt="A ball in the air and its shadow, each outlined in dots, with the fitted flight drawn as a line"><div><h3>Follow the ball and its shadow</h3><p>The camera gives one direction to the ball and the sun gives a second, so one film frame is enough to place it in 3D. A flight with gravity and one bounce is then fitted to ten frames.</p></div></li>
+      <li><img src="steps/4.jpg" width="800" height="500" loading="lazy" alt="Gray picture of the ground from above, with a rough patch at the line where the clay changed"><div><h3>Check it against the clay</h3><p>The court before the bounce is compared with the court well after it. The mark that stays behind gives a second measurement of where the ball landed.</p></div></li>
     </ol>
     <p>All of the measuring code is my own, and no trained model is used. It is written in Python with NumPy, SciPy and OpenCV. The 3D view uses three.js. Everything on this page was computed beforehand from the film, and the ball's color and seam are drawn for looks.</p>
   </section>
@@ -109,6 +117,8 @@
   </section>
 </main>
 <footer><div class="wrap">
+  <h2>More projects</h2>
+  <div class="more"><a href="https://splat.darioushclapp.com"><img src="more/splat.webp" alt="" width="560" height="315" loading="lazy"><span>Video to 3D<small>A clip becomes a place to move through</small></span></a><a href="https://soccermap.darioushclapp.com"><img src="more/soccer.webp" alt="" width="560" height="315" loading="lazy"><span>Soccer Map<small>Match footage seen from above</small></span></a><a href="https://crowd.darioushclapp.com"><img src="more/crowd.webp" alt="" width="560" height="315" loading="lazy"><span>Crowd Monitoring<small>One person across six cameras</small></span></a><a href="https://pulse.darioushclapp.com"><img src="more/pulse.webp" alt="" width="560" height="315" loading="lazy"><span>Webcam Pulse<small>A heartbeat read from skin color</small></span></a><a href="https://eyecursor.darioushclapp.com"><img src="more/eye.webp" alt="" width="560" height="315" loading="lazy"><span>Eye Cursor<small>Choosing buttons by looking at them</small></span></a></div>
   <nav><a href="https://darioushclapp.com">darioushclapp.com</a><a href="https://github.com/dsclapp6/tennis-line-detection">Code on GitHub</a><a href="licenses.txt">Licenses</a></nav>
   <p>Film: <a href="https://www.pexels.com/video/tennis-balls-bouncing-on-clay-court-5740599/">Tennis Balls Bouncing on Clay Court</a> by cottonbro studio and <a href="https://www.pexels.com/video/tennis-balls-bouncing-5740606/">Tennis Balls Bouncing</a>, both from Pexels. Cropped, held steady and played at the speed they were shot.</p>
 </div></footer>

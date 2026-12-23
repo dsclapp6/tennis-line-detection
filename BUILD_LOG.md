@@ -273,6 +273,14 @@ it is gone, along with its ball-finding network. The several-camera program in s
 - **Look for an answer you did not make yourself.** The marks in the clay showed that my own error
   estimate was too small.
 
+## A scorecard
+
+The page asks for a call twice, at full speed and after the replay, and forgot both when you moved on. It now keeps them, on one ruler with every measured landing. Balls too close to call are drawn but not scored, because there is no right answer to compare with.
+
+## The 3D view was mostly empty
+
+A first-time visitor said the 3D replay had no ball in it. They were right: the camera was fixed 40 cm from the landing spot, so the ball was in view for about two frames of film. The camera now stands back while the ball is high and moves in as it lands, and a thin line shows the measured flight for six frames each way. From far back the photographed patch of court looked like a small mat, so it now repeats along the line in mirror image. Only the middle 60 cm is the real spot, and the answer is only ever shown there.
+
 ## What's next
 
 - One fixed camera with a fast shutter at a real match, with served balls. (still open)

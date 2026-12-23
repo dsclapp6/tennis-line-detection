@@ -11,7 +11,7 @@ The clips, stills, court pictures and pictures of the marks on this page all com
 The people who made the films have not endorsed this project.
 
 three.js 3D library (vendor/): MIT License, text below.
-Schibsted Grotesk font (font.woff2): SIL Open Font License 1.1, text below.
+Mona Sans font (font.woff2): SIL Open Font License 1.1, text below.
 
 ================================================================
 three.js (vendor/)
@@ -39,9 +39,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ================================================================
-Schibsted Grotesk
+Mona Sans
 
-Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)
+Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans), with Reserved Font Name "Mona"
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
